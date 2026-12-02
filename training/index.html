@@ -62,6 +62,19 @@
   .totals{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
   .stat b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:28px;color:var(--navy);line-height:1}
   .stat span{font-size:12px;color:var(--muted)}
+  .lc-stats{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 0 12px}
+  .lc-box{background:var(--royal-l); border-radius:10px; padding:10px 12px}
+  .lc-box .k{font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-weight:700}
+  .lc-box .v{font-family:"Barlow Condensed",sans-serif; font-size:26px; color:var(--navy); line-height:1.1}
+  .lc-box .s{font-size:12px; color:var(--muted)}
+  .lc-box.team{background:var(--off)}
+  .lc-wk{border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin:0 0 8px; font-size:14px}
+  .lc-wk.now{border-color:var(--royal)}
+  .lc-wk .h{display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-weight:700; color:var(--navy)}
+  .lc-wk .h span{font-weight:600; color:var(--muted)}
+  .lc-wk .r{color:var(--muted); font-size:13px; margin-top:2px}
+  .lc-wk .r b{color:var(--ink)}
+  .lc-more{font:inherit; font-size:13px; font-weight:600; color:var(--royal); background:none; border:0; padding:4px 0; cursor:pointer; text-decoration:underline}
   .strip{display:flex;gap:4px;overflow-x:auto;padding-bottom:4px}
   .wk{flex:1 0 54px;border:2px solid transparent;border-radius:9px;padding:6px 4px;text-align:center;cursor:pointer;font:inherit;background:var(--off)}
   .wk .d{font-size:11px;font-weight:600;color:var(--muted)}
@@ -236,6 +249,13 @@
 
   <!-- RIGHT -->
   <div class="stack">
+    <div class="card" id="logCard" hidden>
+      <h2>Logged runs</h2>
+      <div class="lc-stats" id="lcStats"></div>
+      <div id="lcWeeks"></div>
+      <p class="muted" style="margin:10px 0 0">Your numbers are only yours. The team numbers show minutes only, and shout-outs show first name and last initial. The team total can take a few minutes to catch up.</p>
+    </div>
+
     <div class="card">
       <h2>Season at a glance</h2>
       <div class="strip" id="strip"></div>
@@ -568,6 +588,7 @@
       (logged?`<div class="stat"><b>${logged}</b><span>minutes logged</span></div>`:"")+
       (wInfo?`<div class="stat small"><b>${wInfo.label}</b><span>build cycle</span></div>`:"");
     $("prev").disabled=wi===0; $("next").disabled=wi===MONDAYS.length-1;
+    renderLogCard();
 
     const kmap={easy:"k-easy",hard:"k-hard",long:"k-long",off:"k-off",race:"k-race",act:"k-act"};
     $("days").innerHTML=ds.map((x,i)=>{
@@ -774,13 +795,57 @@
   function api(req){ return fetch(API_URL,{method:"POST",body:JSON.stringify(req)}).then(r=>r.json()); }
   function setSync(t){ const el=$("syncMsg"); if(el) el.textContent=t; }
   function pushSettings(){ saveTimer=null; if(!SESS) return Promise.resolve(); return api({action:"save",name:SESS.name,pin:SESS.pin,settings:S}).then(r=>setSync(r.ok?"Saved ✓":"Couldn't save. Will retry on your next change.")).catch(()=>setSync("Offline. Saved on this phone for now.")); }
+  // ---- Logged runs card: this athlete's own totals (from their own logs) + team totals (minutes only) ----
+  let TEAM=null, lcAll=false, teamAsked=false;
+  const nf=n=>Number(n).toLocaleString("en-US");
+  const r1=n=>(Math.round(n*10)/10).toString();
+  function myWeeks(){
+    const w={};
+    Object.keys(LOGS).forEach(k=>{
+      const l=LOGS[k], min=parseFloat(l.actualMin);
+      if(!(min>0) || isCant(l.status)) return;
+      const d=new Date(k+"T12:00:00"); if(isNaN(d)) return;
+      const wk=iso(mondayOf(d)), o=w[wk]||(w[wk]={runs:0,min:0,mi:0});
+      o.runs++; o.min+=min; o.mi+=parseFloat(l.miles)||0;
+    });
+    return w;
+  }
+  function fetchTeam(){
+    if(!API_URL || !SESS || teamAsked) return; teamAsked=true;
+    fetch(API_URL+"?action=teamSummary").then(r=>r.json()).then(d=>{ if(d&&d.ok&&Array.isArray(d.weeks)){ TEAM=d; renderLogCard(); } }).catch(()=>{ teamAsked=false; });
+  }
+  function renderLogCard(){
+    const card=$("logCard"); if(!card) return;
+    if(!SESS){ card.hidden=true; return; }
+    card.hidden=false; fetchTeam();
+    const mine=myWeeks(), tw={}; if(TEAM) TEAM.weeks.forEach(x=>tw[x.weekOf]=x);
+    const thisWk=iso(mondayOf(today)), first=iso(mondayOf(START));
+    const sum=Object.keys(mine).reduce((a,k)=>{ a.runs+=mine[k].runs; a.min+=mine[k].min; a.mi+=mine[k].mi; return a; },{runs:0,min:0,mi:0});
+    const cur=mine[thisWk]||{runs:0,min:0,mi:0}, tcur=tw[thisWk]||{runs:0,minutes:0};
+    const miTxt=o=>o.mi>0?` · ${r1(o.mi)} mi logged`:"";
+    $("lcStats").innerHTML=
+      `<div class="lc-box"><div class="k">You, this week</div><div class="v">${nf(cur.runs)} run${cur.runs===1?"":"s"}</div><div class="s">${nf(Math.round(cur.min))} min${miTxt(cur)}</div></div>`+
+      `<div class="lc-box"><div class="k">You, offseason</div><div class="v">${nf(sum.runs)} run${sum.runs===1?"":"s"}</div><div class="s">${nf(Math.round(sum.min))} min${miTxt(sum)}</div></div>`+
+      (TEAM?`<div class="lc-box team"><div class="k">Team, this week</div><div class="v">${nf(tcur.runs)} runs</div><div class="s">${nf(tcur.minutes)} minutes</div></div>`+
+            `<div class="lc-box team"><div class="k">Team, offseason</div><div class="v">${nf(TEAM.totalRuns)} runs</div><div class="s">${nf(TEAM.totalMinutes)} minutes</div></div>`:"");
+    const wks=[]; for(let d=new Date(first+"T12:00:00"); iso(d)<=thisWk; d.setDate(d.getDate()+7)) wks.push(iso(d));
+    const rows=wks.reverse().map(k=>{
+      const m=mine[k]||{runs:0,min:0,mi:0}, t=tw[k]||{runs:0,minutes:0,athletes:[]};
+      const lbl=short(new Date(k+"T12:00:00"));
+      return `<div class="lc-wk${k===thisWk?" now":""}"><div class="h">Week of ${lbl}${k===thisWk?" (this week)":""}${TEAM?`<span>Team: ${nf(t.runs)} runs · ${nf(t.minutes)} min</span>`:""}</div>`+
+        `<div class="r">You: <b>${nf(m.runs)} run${m.runs===1?"":"s"} · ${nf(Math.round(m.min))} min${miTxt(m)}</b></div>`+
+        (TEAM&&t.athletes.length?`<div class="r">Shout-out: ${t.athletes.map(esc).join(", ")}</div>`:"")+`</div>`;
+    });
+    $("lcWeeks").innerHTML=(lcAll?rows:rows.slice(0,3)).join("")+(rows.length>3?`<button type="button" class="lc-more" id="lcMore">${lcAll?"Show fewer weeks":"Show all "+rows.length+" weeks"}</button>`:"");
+    const mb=$("lcMore"); if(mb) mb.onclick=()=>{ lcAll=!lcAll; renderLogCard(); };
+  }
   function renderAcct(){
     $("acct").innerHTML = SESS ? `Signed in as <b>${esc(SESS.name)}</b><button id="signOut">Sign out</button><span class="sync" id="syncMsg"></span>` : "";
     const so=$("signOut"); if(so) so.onclick=signOut;
   }
   function signOut(){
     if(saveTimer && SESS){ clearTimeout(saveTimer); setSync("Saving…"); pushSettings().finally(signOut); return; }
-    SESS=null; S=JSON.parse(JSON.stringify(BLANK)); LOGS={};
+    SESS=null; TEAM=null; teamAsked=false; S=JSON.parse(JSON.stringify(BLANK)); LOGS={};
     try{ localStorage.removeItem("royalsSess"); localStorage.removeItem("royalsTB2"); localStorage.removeItem("royalsLogs"); }catch(e){}
     syncForm(); renderAcct(); render(); loginModal();
   }
