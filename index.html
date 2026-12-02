@@ -67,6 +67,14 @@
   .tl-week .shout b{color:var(--clay);}
   .tl-more{font:inherit; font-weight:600; color:var(--clay); background:none; border:0; padding:6px 0; cursor:pointer; text-decoration:underline;}
   .hero .off-note{margin:14px 0 0; max-width:60ch; color:#dfe5fb; font-size:15px;}
+  .off-live{display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px 18px; margin:14px 0 0; padding:10px 16px; border-radius:12px; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.28); color:#fff; text-decoration:none;}
+  .off-live:hover{background:rgba(255,255,255,.18);}
+  .off-live[hidden]{display:none !important;}
+  .off-live .ol-k{font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:#cdd7fb; font-weight:700;}
+  .off-live .ol-v{display:inline-flex; align-items:baseline; gap:6px; font-size:14px; color:#dfe5fb;}
+  .off-live .ol-v b{font-family:"Oswald",sans-serif; font-size:24px; font-weight:600; line-height:1; color:#fff;}
+  .off-live .ol-v i{font-style:normal; margin:0 4px 0 2px; opacity:.5;}
+  .off-live .ol-go{font-size:14px; font-weight:700; color:#fff; text-decoration:underline;}
   .hero .off-p{margin:10px 0 0; max-width:60ch; color:#dfe5fb; font-size:17px;}
 </style>
 </head>
@@ -770,6 +778,7 @@ const MEETS = [
       <div class="kicker">Offseason</div>
       <h1>Royals Offseason Training App<br>&amp; Fruit Snack Patrol</h1>
       <p class="off-p">${status} It builds each day's run from your experience and a recent race, and lets you log your runs for the coaches to see.</p>
+      <a class="off-live" id="offLive" href="#teamLog" hidden></a>
       <div class="off-actions">
         <a class="off-btn alt" href="offseason-training.html">How it works</a>
         <a class="off-btn" href="training/">Open the training app</a>
@@ -849,6 +858,13 @@ const MEETS = [
         </div>
         ${shown.join('')}
         ${rows.length > 4 ? `<button type="button" class="tl-more" id="tlMore">${tlShowAll ? 'Show fewer weeks' : 'Show all ' + rows.length + ' weeks'}</button>` : ''}`;
+      const live = document.getElementById('offLive');
+      if (live){
+        if (tlData.totalRuns > 0){
+          live.innerHTML = `<span class="ol-k">Team this week</span><span class="ol-v"><b>${nf(cur.runs)}</b> run${cur.runs === 1 ? '' : 's'} <i>|</i> <b>${nf(cur.minutes)}</b> minutes</span><span class="ol-go">See the team log</span>`;
+          live.hidden = false;
+        } else live.hidden = true;
+      }
       const more = document.getElementById('tlMore'); if (more) more.onclick = () => { tlShowAll = !tlShowAll; teamLogRender(); };
     }
     const q = new URLSearchParams(location.search).get('view');
