@@ -87,6 +87,10 @@
   .lc-brief .v{display:inline-flex; align-items:baseline; gap:5px; font-size:13px; color:var(--muted)}
   .lc-brief .v b{font-family:"Barlow Condensed",sans-serif; font-size:24px; color:var(--navy); line-height:1}
   .lc-brief .v i{font-style:normal; opacity:.4; margin:0 3px}
+  .lc-toggle{display:flex; align-items:center; justify-content:space-between; width:100%; margin:6px 0 0; padding:10px 12px; font:inherit; font-size:14px; font-weight:700; color:var(--royal); background:var(--royal-l); border:0; border-radius:10px; cursor:pointer; text-align:left}
+  .lc-toggle .ch{display:inline-block; transition:transform .2s; font-size:12px}
+  .lc-toggle[aria-expanded="true"] .ch{transform:rotate(180deg)}
+  #lcDetails{margin-top:12px}
   .lc-more{font:inherit; font-size:13px; font-weight:600; color:var(--royal); background:none; border:0; padding:4px 0; cursor:pointer; text-decoration:underline}
   .strip{display:flex;gap:4px;overflow-x:auto;padding-bottom:4px}
   .wk{flex:1 0 54px;border:2px solid transparent;border-radius:9px;padding:6px 4px;text-align:center;cursor:pointer;font:inherit;background:var(--off)}
@@ -265,10 +269,12 @@
     <div class="card" id="logCard" hidden>
       <h2>Logged runs</h2>
       <div class="lc-brief" id="lcBrief"></div>
-      <div class="lc-stats" id="lcStats"></div>
-      <div id="lcWeeks"></div>
-      <p class="muted" id="lcNote" style="margin:10px 0 0">Your numbers are only yours. The team numbers show minutes only, and shout-outs show first name and last initial. The team total can take a few minutes to catch up.</p>
-      <button type="button" class="lc-more" id="lcToggle" style="margin-top:6px"></button>
+      <button type="button" class="lc-toggle" id="lcToggle" aria-expanded="false"></button>
+      <div id="lcDetails">
+        <div class="lc-stats" id="lcStats"></div>
+        <div id="lcWeeks"></div>
+        <p class="muted" id="lcNote" style="margin:10px 0 0">Your numbers are only yours. The team numbers show minutes only, and shout-outs show first name and last initial. The team total can take a few minutes to catch up.</p>
+      </div>
     </div>
 
     <div class="card">
@@ -848,14 +854,12 @@
     const miTxt=o=>o.mi>0?` · ${r1(o.mi)} mi logged`:"";
     const big=(runs,min)=>`<div class="v"><div class="n"><b>${nf(runs)}</b><span>run${runs===1?"":"s"}</span></div><div class="n"><b>${nf(Math.round(min))}</b><span>minutes</span></div></div>`;
     $("lcStats").innerHTML=
-      `<div class="lc-box"><div class="k">You, this week</div>${big(cur.runs,cur.min)}${cur.mi>0?`<div class="s">${r1(cur.mi)} mi logged</div>`:""}</div>`+
       `<div class="lc-box"><div class="k">You, offseason</div>${big(sum.runs,sum.min)}${sum.mi>0?`<div class="s">${r1(sum.mi)} mi logged</div>`:""}</div>`+
-      (TEAM?`<div class="lc-box team"><div class="k">Team, this week</div>${big(tcur.runs,tcur.minutes)}</div>`+
-            `<div class="lc-box team"><div class="k">Team, offseason</div>${big(TEAM.totalRuns,TEAM.totalMinutes)}</div>`:"");
+      (TEAM?`<div class="lc-box team"><div class="k">Team, offseason</div>${big(TEAM.totalRuns,TEAM.totalMinutes)}</div>`:"");
     const briefRow=(k,runs,min,extra)=>`<div class="row"><span class="k">${k}</span><span class="v"><b>${nf(runs)}</b> run${runs===1?"":"s"} <i>|</i> <b>${nf(Math.round(min))}</b> min${extra||""}</span></div>`;
     $("lcBrief").innerHTML=briefRow("You, this week",cur.runs,cur.min)+(TEAM?briefRow("Team, this week",tcur.runs,tcur.minutes):"");
-    $("lcBrief").hidden=lcOpen; $("lcStats").hidden=!lcOpen; $("lcWeeks").hidden=!lcOpen; $("lcNote").hidden=!lcOpen;
-    const tg=$("lcToggle"); tg.textContent=lcOpen?"Show less":"Offseason totals & weekly details"; tg.onclick=()=>{ lcOpen=!lcOpen; renderLogCard(); };
+    $("lcDetails").hidden=!lcOpen;
+    const tg=$("lcToggle"); tg.setAttribute("aria-expanded",lcOpen); tg.innerHTML=`<span>${lcOpen?"Hide details":"Offseason totals &amp; weekly details"}</span><span class="ch">▼</span>`; tg.onclick=()=>{ lcOpen=!lcOpen; renderLogCard(); };
     const wks=[]; for(let d=new Date(first+"T12:00:00"); iso(d)<=thisWk; d.setDate(d.getDate()+7)) wks.push(iso(d));
     const rows=wks.reverse().map(k=>{
       const m=mine[k]||{runs:0,min:0,mi:0}, t=tw[k]||{runs:0,minutes:0,athletes:[]};
