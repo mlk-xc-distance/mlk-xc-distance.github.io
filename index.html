@@ -50,6 +50,18 @@
   .off-game .fsp-line b{font-family:"Lilita One","Arial Rounded MT Bold",system-ui,sans-serif; font-weight:400; font-size:17px; color:#ffe14a;}
   #offHero h1{max-width:none; white-space:nowrap;}
   .off-game .fsp-go{display:inline-block; font-size:20px; padding:6px 20px; border-radius:12px; background:#fff; color:#1a47c2; box-shadow:0 3px 0 #0b2470;}
+  .tl-stats{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:0 0 18px;}
+  .tl-stat{background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px;}
+  .tl-stat .k{font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--slate);}
+  .tl-stat .v{font-family:"Oswald",sans-serif; font-size:30px; line-height:1.15; color:var(--pine); margin-top:2px;}
+  .tl-stat .s{font-size:14px; color:var(--slate);}
+  .tl-week{background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 16px; margin:0 0 10px;}
+  .tl-week.now{border-color:var(--clay); box-shadow:0 0 0 2px var(--clay-soft);}
+  .tl-week .h{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font-weight:700; color:var(--pine);}
+  .tl-week .h span{font-weight:600; color:var(--slate);}
+  .tl-week .shout{margin:6px 0 0; font-size:15px; color:#2b3550;}
+  .tl-week .shout b{color:var(--clay);}
+  .tl-more{font:inherit; font-weight:600; color:var(--clay); background:none; border:0; padding:6px 0; cursor:pointer; text-decoration:underline;}
   .hero .off-note{margin:14px 0 0; max-width:60ch; color:#dfe5fb; font-size:15px;}
   .hero .off-p{margin:10px 0 0; max-width:60ch; color:#dfe5fb; font-size:17px;}
 </style>
@@ -242,6 +254,18 @@ const SEARCH_INDEX = [
   <div class="hero-inner" id="offHero" hidden></div>
   <div class="hero-inner" id="heroContent">
     <!-- filled by script from the meets list, based on today's date -->
+  </div>
+</section>
+
+<section id="teamLog" hidden>
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <h2>Team log</h2>
+        <p>Every run the team logs in the Training App adds to the total. Shout-outs to everyone who logged that week.</p>
+      </div>
+    </div>
+    <div id="teamLogBody"></div>
   </div>
 </section>
 
@@ -777,10 +801,50 @@ const MEETS = [
       const off = mode === 'offseason';
       els.season.hidden = off; els.off.hidden = !off;
       els.cal.hidden = off; els.offSec.hidden = !off;
+      teamLogShow(off);
       if (off) els.offSec.querySelector('.wrap').appendChild(els.train); else trainHome.appendChild(els.train);
       els.bSeason.setAttribute('aria-pressed', String(!off)); els.bOff.setAttribute('aria-pressed', String(off));
       document.documentElement.dataset.view = mode;
       fitOffTitle();
+    }
+    // ---- Team log: weekly totals from the training app's Google Sheet (summary only, see team-summary.gs) ----
+    const TL_URL = "https://script.google.com/macros/s/AKfycbyN1mjMVPhzrtuq2PAAvXBDLstGLhq-Xjg35bJGu5bC55Ksp9wz_vgMCnXfyFlCyE2B/exec?action=teamSummary";
+    const tlSec = document.getElementById('teamLog'), tlBody = document.getElementById('teamLogBody');
+    let tlData = null, tlShowAll = false, tlWanted = false;
+    const isoD = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const mondayIso = d => { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate()); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return isoD(m); };
+    const fmtWk = s => new Date(s + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const nf = n => Number(n).toLocaleString('en-US');
+    function teamLogShow(on){
+      tlWanted = on;
+      tlSec.hidden = !(on && tlData);
+      if (on && tlData === null && !teamLogShow.loading){
+        teamLogShow.loading = true;
+        fetch(TL_URL).then(r => r.json()).then(d => { if (d && d.ok && Array.isArray(d.weeks)) { tlData = d; teamLogRender(); tlSec.hidden = !tlWanted; } })
+          .catch(() => {});   // if the sheet can't be reached, the section simply stays hidden
+      }
+    }
+    function teamLogRender(){
+      const todayD = new Date(), thisWk = mondayIso(todayD), start = OFF.start;
+      const byWk = {}; tlData.weeks.forEach(w => byWk[w.weekOf] = w);
+      // list every week from the start of the plan through this week, so passed weeks stay visible (even if empty)
+      const wks = []; const first = new Date(Math.min(new Date(start + 'T12:00:00'), tlData.weeks.length ? new Date(tlData.weeks[0].weekOf + 'T12:00:00') : new Date(start + 'T12:00:00')));
+      for (let d = new Date(mondayIso(first) + 'T12:00:00'); isoD(d) <= thisWk; d.setDate(d.getDate() + 7)) wks.push(isoD(d));
+      const cur = byWk[thisWk] || { runs: 0, minutes: 0, athletes: [] };
+      const rows = wks.slice().reverse().map(k => {
+        const w = byWk[k] || { runs: 0, minutes: 0, athletes: [] };
+        const shout = w.athletes.length ? `<p class="shout"><b>Shout-out:</b> ${w.athletes.join(', ')}</p>` : '';
+        return `<div class="tl-week${k === thisWk ? ' now' : ''}"><div class="h">Week of ${fmtWk(k)}${k === thisWk ? ' (this week)' : ''}<span>${nf(w.runs)} runs · ${nf(w.minutes)} min</span></div>${shout}</div>`;
+      });
+      const shown = tlShowAll ? rows : rows.slice(0, 4);
+      tlBody.innerHTML = `
+        <div class="tl-stats">
+          <div class="tl-stat"><div class="k">This week</div><div class="v">${nf(cur.runs)} runs</div><div class="s">${nf(cur.minutes)} minutes</div></div>
+          <div class="tl-stat"><div class="k">Offseason total</div><div class="v">${nf(tlData.totalRuns)} runs</div><div class="s">${nf(tlData.totalMinutes)} minutes</div></div>
+        </div>
+        ${shown.join('')}
+        ${rows.length > 4 ? `<button type="button" class="tl-more" id="tlMore">${tlShowAll ? 'Show fewer weeks' : 'Show all ' + rows.length + ' weeks'}</button>` : ''}`;
+      const more = document.getElementById('tlMore'); if (more) more.onclick = () => { tlShowAll = !tlShowAll; teamLogRender(); };
     }
     const q = new URLSearchParams(location.search).get('view');
     apply(q === 'season' || q === 'offseason' ? q : (saved() || auto));
