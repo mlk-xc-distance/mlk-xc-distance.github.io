@@ -233,13 +233,13 @@
 
     <div class="card">
       <h2>Since state</h2>
-      <label for="since">How much have you run since the state meet?</label>
+      <label for="since">How much have you been running lately?</label>
       <select id="since">
         <option value="rested">Mostly rested</option>
         <option value="some">Some easy runs</option>
         <option value="regular">Kept running regularly</option>
       </select>
-      <div class="hint" id="sinceHint">This sets how gently your plan starts on Nov 30.</div>
+      <div class="hint" id="sinceHint">This sets how gently your plan starts.</div>
     </div>
 
     <div class="card warn">
@@ -421,12 +421,19 @@
   }
   const isNewer = () => S.tage==="new" || String(S.grade)==="9";
   const ceilPct = () => isNewer() ? 1.05 : 1.10;   // Coach: top out 5–10% above last season's max
+  // Each athlete's plan starts the Monday of the week they sign up (saved as S.planStart), never before Nov 30.
+  // Accounts made before this rule existed have no planStart and keep Nov 30.
+  function planStart(){
+    if(S.planStart) { const d=parseISO(S.planStart); return d<START?new Date(START):d; }
+    if(SESS) return new Date(START);
+    const m=mondayOf(today); return m<START?new Date(START):m;
+  }
   function startLevel(){ const base={rested:0,some:1,regular:2}[S.since||"rested"]; let lv=Math.min(2, base + (S.tage==="adv"?1:0)); if(isNewer()) lv=Math.min(lv,1); return lv; }
   function plan(){
     P=makePaces();
     const peak=peakMinutes();
     const races=[], last=STATE, offEnd=STATE, activeEnd=STATE, turkey=null;
-    const baseStart=new Date(START);
+    const baseStart=planStart();
     const r5=x=>Math.round(x/5)*5;
     const days={};
 
@@ -441,7 +448,7 @@
       let T,label,note;
       if(k<easeWeeks){
         if(k>0) v=v*1.10; T=Math.round(v/5)*5; label=`Ease in ${k+1}/2`;
-        note = k===0 ? `Easing back in after the break: easy running only, 5 days this week, at about ${Math.round(startPct*100)}% of your biggest week.`
+        note = k===0 ? `Easing in: easy running only, 5 days this week, at about ${Math.round(startPct*100)}% of your biggest week.`
                      : "Still easing in: a little more running, plus one day of relaxed strides. Workouts start next week.";
         const ease=[
           {kind:"easy",flex:true,w:1,ttl:"Easy run",det:AERDET("Relaxed and conversational."),eff:E.rec},
@@ -544,8 +551,8 @@
     for(let i=1;i<seq.length;i++) if(isHard(seq[i-1])&&isHard(seq[i])) return false;
     return true;
   }
-  function logOnlyDay(d){ return {kind:"log",phase:"log",ttl:"Log a run",det:"No planned run. Follow your track workouts and log what you ran.",eff:"Any",min:0,date:d}; }
-  function weekDays(R,m){ return DAYS.map((_,i)=>{ const d=addDays(m,i); return R.days[iso(d)] || (d>END && d<=addDays(LOG_END,6) ? logOnlyDay(d) : null); }); }
+  function logOnlyDay(d,det){ return {kind:"log",phase:"log",ttl:"Log a run",det:det||"No planned run. Follow your track workouts and log what you ran.",eff:"Any",min:0,date:d}; }
+  function weekDays(R,m){ const ps=planStart(); return DAYS.map((_,i)=>{ const d=addDays(m,i); return R.days[iso(d)] || (d>END && d<=addDays(LOG_END,6) ? logOnlyDay(d) : (d>=START && d<ps ? logOnlyDay(d,`Your plan starts the week of ${short(ps)}, the week you joined. If you ran before then, you can log it here.`) : null)); }); }
   function weekPhase(ds){ const c={}; ds.forEach(x=>{ if(x) c[x.phase]=(c[x.phase]||0)+1; });
     if(c.race) return "race"; let best=null; for(const k in c) if(!best||c[k]>c[best]) best=k; return best||"off"; }
 
@@ -556,9 +563,10 @@
     const R=plan(); arrangeAll(R); LASTR=R;
     const pm=peakMinutes();
     const lvl=startLevel();
-    $("sinceHint").textContent = ["You'll start with 2 easy weeks at about 50% of your biggest week, then base building on Dec 14.",
-      "You'll start with 2 easy weeks at about 60% of your biggest week, then base building on Dec 14.",
-      "You'll go straight into base building on Nov 30, at about 70% of your biggest week."][lvl]
+    const ps=planStart(), psTxt=short(ps), bbTxt=short(addDays(ps,14));
+    $("sinceHint").textContent = [`You'll start with 2 easy weeks at about 50% of your biggest week (starting ${psTxt}), then base building on ${bbTxt}.`,
+      `You'll start with 2 easy weeks at about 60% of your biggest week (starting ${psTxt}), then base building on ${bbTxt}.`,
+      `You'll go straight into base building on ${psTxt}, at about 70% of your biggest week.`][lvl]
       + (S.tage==="adv" && lvl>({rested:0,some:1,regular:2}[S.since||"rested"]) ? " (One step up because you have 3+ years of training.)" : "")
       + (isNewer() && ({rested:0,some:1,regular:2}[S.since||"rested"]+(S.tage==="adv"?1:0))>1 ? " Newer and younger runners always start with the ease-in weeks. It's how Coach Brandon builds runners who last." : "");
     $("peakHint").textContent = (S.unit==="mi" && +S.peak)
@@ -884,6 +892,7 @@
       if(!/^\d{4}$/.test(pin)){ err.textContent="Your PIN needs to be 4 numbers."; return; }
       if(mode==="up" && $("nPin2").value.trim()!==pin){ err.textContent="Those PINs don't match."; return; }
       err.textContent="Checking…"; $("nGo").disabled=true;
+      if(mode==="up" && !S.planStart) S.planStart=iso(planStart());
       api({action:mode==="in"?"login":"signup",name,pin,settings:mode==="up"?S:undefined}).then(r=>{
         $("nGo").disabled=false;
         if(r.ok){ delete $("ov").dataset.locked; closeModal(); loadAccount(r,pin); toast(mode==="in"?"Welcome back!":"Account created"); return; }
