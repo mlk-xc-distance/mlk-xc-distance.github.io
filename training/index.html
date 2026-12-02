@@ -80,6 +80,13 @@
   .lc-wk .h span{font-weight:600; color:var(--muted)}
   .lc-wk .r{color:var(--muted); font-size:13px; margin-top:2px}
   .lc-wk .r b{color:var(--ink)}
+  #logCard [hidden]{display:none !important}
+  .lc-brief .row{display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:6px 0; border-top:1px solid var(--line)}
+  .lc-brief .row:first-child{border-top:0; padding-top:0}
+  .lc-brief .k{font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-weight:700}
+  .lc-brief .v{display:inline-flex; align-items:baseline; gap:5px; font-size:13px; color:var(--muted)}
+  .lc-brief .v b{font-family:"Barlow Condensed",sans-serif; font-size:24px; color:var(--navy); line-height:1}
+  .lc-brief .v i{font-style:normal; opacity:.4; margin:0 3px}
   .lc-more{font:inherit; font-size:13px; font-weight:600; color:var(--royal); background:none; border:0; padding:4px 0; cursor:pointer; text-decoration:underline}
   .strip{display:flex;gap:4px;overflow-x:auto;padding-bottom:4px}
   .wk{flex:1 0 54px;border:2px solid transparent;border-radius:9px;padding:6px 4px;text-align:center;cursor:pointer;font:inherit;background:var(--off)}
@@ -257,9 +264,11 @@
   <div class="stack">
     <div class="card" id="logCard" hidden>
       <h2>Logged runs</h2>
+      <div class="lc-brief" id="lcBrief"></div>
       <div class="lc-stats" id="lcStats"></div>
       <div id="lcWeeks"></div>
-      <p class="muted" style="margin:10px 0 0">Your numbers are only yours. The team numbers show minutes only, and shout-outs show first name and last initial. The team total can take a few minutes to catch up.</p>
+      <p class="muted" id="lcNote" style="margin:10px 0 0">Your numbers are only yours. The team numbers show minutes only, and shout-outs show first name and last initial. The team total can take a few minutes to catch up.</p>
+      <button type="button" class="lc-more" id="lcToggle" style="margin-top:6px"></button>
     </div>
 
     <div class="card">
@@ -810,7 +819,7 @@
   function setSync(t){ const el=$("syncMsg"); if(el) el.textContent=t; }
   function pushSettings(){ saveTimer=null; if(!SESS) return Promise.resolve(); return api({action:"save",name:SESS.name,pin:SESS.pin,settings:S}).then(r=>setSync(r.ok?"Saved ✓":"Couldn't save. Will retry on your next change.")).catch(()=>setSync("Offline. Saved on this phone for now.")); }
   // ---- Logged runs card: this athlete's own totals (from their own logs) + team totals (minutes only) ----
-  let TEAM=null, lcAll=false, teamAsked=false;
+  let TEAM=null, lcAll=false, teamAsked=false, lcOpen=!(window.matchMedia&&matchMedia("(max-width:560px)").matches);
   const nf=n=>Number(n).toLocaleString("en-US");
   const r1=n=>(Math.round(n*10)/10).toString();
   function myWeeks(){
@@ -843,6 +852,10 @@
       `<div class="lc-box"><div class="k">You, offseason</div>${big(sum.runs,sum.min)}${sum.mi>0?`<div class="s">${r1(sum.mi)} mi logged</div>`:""}</div>`+
       (TEAM?`<div class="lc-box team"><div class="k">Team, this week</div>${big(tcur.runs,tcur.minutes)}</div>`+
             `<div class="lc-box team"><div class="k">Team, offseason</div>${big(TEAM.totalRuns,TEAM.totalMinutes)}</div>`:"");
+    const briefRow=(k,runs,min,extra)=>`<div class="row"><span class="k">${k}</span><span class="v"><b>${nf(runs)}</b> run${runs===1?"":"s"} <i>|</i> <b>${nf(Math.round(min))}</b> min${extra||""}</span></div>`;
+    $("lcBrief").innerHTML=briefRow("You, this week",cur.runs,cur.min)+(TEAM?briefRow("Team, this week",tcur.runs,tcur.minutes):"");
+    $("lcBrief").hidden=lcOpen; $("lcStats").hidden=!lcOpen; $("lcWeeks").hidden=!lcOpen; $("lcNote").hidden=!lcOpen;
+    const tg=$("lcToggle"); tg.textContent=lcOpen?"Show less":"Offseason totals & weekly details"; tg.onclick=()=>{ lcOpen=!lcOpen; renderLogCard(); };
     const wks=[]; for(let d=new Date(first+"T12:00:00"); iso(d)<=thisWk; d.setDate(d.getDate()+7)) wks.push(iso(d));
     const rows=wks.reverse().map(k=>{
       const m=mine[k]||{runs:0,min:0,mi:0}, t=tw[k]||{runs:0,minutes:0,athletes:[]};
