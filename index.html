@@ -53,8 +53,9 @@
   .tl-stats{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:0 0 18px;}
   .tl-stat{background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px;}
   .tl-stat .k{font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--slate);}
-  .tl-stat .v{font-family:"Oswald",sans-serif; font-size:30px; line-height:1.15; color:var(--pine); margin-top:2px;}
-  .tl-stat .s{font-size:14px; color:var(--slate);}
+  .tl-stat .v{display:flex; gap:22px; align-items:flex-end; margin-top:4px;}
+  .tl-stat .n b{display:block; font-family:"Oswald",sans-serif; font-size:34px; font-weight:600; line-height:1.05; color:var(--pine);}
+  .tl-stat .n span{font-size:13px; color:var(--slate);}
   .tl-week{background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 16px; margin:0 0 10px;}
   .tl-week.now{border-color:var(--clay); box-shadow:0 0 0 2px var(--clay-soft);}
   .tl-week .h{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font-weight:700; color:var(--pine);}
@@ -824,6 +825,7 @@ const MEETS = [
           .catch(() => {});   // if the sheet can't be reached, the section simply stays hidden
       }
     }
+    const tlBig = (runs, min) => `<div class="v"><div class="n"><b>${nf(runs)}</b><span>run${runs === 1 ? '' : 's'}</span></div><div class="n"><b>${nf(min)}</b><span>minutes</span></div></div>`;
     function teamLogRender(){
       const todayD = new Date(), thisWk = mondayIso(todayD), start = OFF.start;
       const byWk = {}; tlData.weeks.forEach(w => byWk[w.weekOf] = w);
@@ -839,8 +841,8 @@ const MEETS = [
       const shown = tlShowAll ? rows : rows.slice(0, 4);
       tlBody.innerHTML = `
         <div class="tl-stats">
-          <div class="tl-stat"><div class="k">This week</div><div class="v">${nf(cur.runs)} runs</div><div class="s">${nf(cur.minutes)} minutes</div></div>
-          <div class="tl-stat"><div class="k">Offseason total</div><div class="v">${nf(tlData.totalRuns)} runs</div><div class="s">${nf(tlData.totalMinutes)} minutes</div></div>
+          <div class="tl-stat"><div class="k">This week</div>${tlBig(cur.runs,cur.minutes)}</div>
+          <div class="tl-stat"><div class="k">Offseason total</div>${tlBig(tlData.totalRuns,tlData.totalMinutes)}</div>
         </div>
         ${shown.join('')}
         ${rows.length > 4 ? `<button type="button" class="tl-more" id="tlMore">${tlShowAll ? 'Show fewer weeks' : 'Show all ' + rows.length + ' weeks'}</button>` : ''}`;

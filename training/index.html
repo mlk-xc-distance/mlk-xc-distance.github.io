@@ -65,7 +65,9 @@
   .lc-stats{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 0 12px}
   .lc-box{background:var(--royal-l); border-radius:10px; padding:10px 12px}
   .lc-box .k{font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-weight:700}
-  .lc-box .v{font-family:"Barlow Condensed",sans-serif; font-size:26px; color:var(--navy); line-height:1.1}
+  .lc-box .v{display:flex; gap:16px; align-items:flex-end}
+  .lc-box .n b{display:block; font-family:"Barlow Condensed",sans-serif; font-size:30px; color:var(--navy); line-height:1}
+  .lc-box .n span{font-size:12px; color:var(--muted)}
   .lc-box .s{font-size:12px; color:var(--muted)}
   .lc-box.team{background:var(--off)}
   .lc-wk{border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin:0 0 8px; font-size:14px}
@@ -823,11 +825,12 @@
     const sum=Object.keys(mine).reduce((a,k)=>{ a.runs+=mine[k].runs; a.min+=mine[k].min; a.mi+=mine[k].mi; return a; },{runs:0,min:0,mi:0});
     const cur=mine[thisWk]||{runs:0,min:0,mi:0}, tcur=tw[thisWk]||{runs:0,minutes:0};
     const miTxt=o=>o.mi>0?` · ${r1(o.mi)} mi logged`:"";
+    const big=(runs,min)=>`<div class="v"><div class="n"><b>${nf(runs)}</b><span>run${runs===1?"":"s"}</span></div><div class="n"><b>${nf(Math.round(min))}</b><span>minutes</span></div></div>`;
     $("lcStats").innerHTML=
-      `<div class="lc-box"><div class="k">You, this week</div><div class="v">${nf(cur.runs)} run${cur.runs===1?"":"s"}</div><div class="s">${nf(Math.round(cur.min))} min${miTxt(cur)}</div></div>`+
-      `<div class="lc-box"><div class="k">You, offseason</div><div class="v">${nf(sum.runs)} run${sum.runs===1?"":"s"}</div><div class="s">${nf(Math.round(sum.min))} min${miTxt(sum)}</div></div>`+
-      (TEAM?`<div class="lc-box team"><div class="k">Team, this week</div><div class="v">${nf(tcur.runs)} runs</div><div class="s">${nf(tcur.minutes)} minutes</div></div>`+
-            `<div class="lc-box team"><div class="k">Team, offseason</div><div class="v">${nf(TEAM.totalRuns)} runs</div><div class="s">${nf(TEAM.totalMinutes)} minutes</div></div>`:"");
+      `<div class="lc-box"><div class="k">You, this week</div>${big(cur.runs,cur.min)}${cur.mi>0?`<div class="s">${r1(cur.mi)} mi logged</div>`:""}</div>`+
+      `<div class="lc-box"><div class="k">You, offseason</div>${big(sum.runs,sum.min)}${sum.mi>0?`<div class="s">${r1(sum.mi)} mi logged</div>`:""}</div>`+
+      (TEAM?`<div class="lc-box team"><div class="k">Team, this week</div>${big(tcur.runs,tcur.minutes)}</div>`+
+            `<div class="lc-box team"><div class="k">Team, offseason</div>${big(TEAM.totalRuns,TEAM.totalMinutes)}</div>`:"");
     const wks=[]; for(let d=new Date(first+"T12:00:00"); iso(d)<=thisWk; d.setDate(d.getDate()+7)) wks.push(iso(d));
     const rows=wks.reverse().map(k=>{
       const m=mine[k]||{runs:0,min:0,mi:0}, t=tw[k]||{runs:0,minutes:0,athletes:[]};
