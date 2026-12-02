@@ -62,11 +62,15 @@
   .totals{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
   .stat b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:28px;color:var(--navy);line-height:1}
   .stat span{font-size:12px;color:var(--muted)}
-  .lc-stats{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 0 12px}
+  .lc-stats{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; margin:0 0 12px}
   .lc-box{background:var(--royal-l); border-radius:10px; padding:10px 12px}
   .lc-box .k{font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-weight:700}
-  .lc-box .v{display:flex; gap:16px; align-items:flex-end}
-  .lc-box .n b{display:block; font-family:"Barlow Condensed",sans-serif; font-size:30px; color:var(--navy); line-height:1}
+  .lc-box .v{display:flex; align-items:stretch}
+  .lc-box .n{flex:0 0 auto}
+  .lc-box .n + .n{flex:1 1 auto; min-width:0; border-left:2px solid #b9c6e8; padding-left:12px; margin-left:12px}
+  .lc-box.team .n + .n{border-left-color:#c3c9d6}
+  @media (max-width:560px){ .lc-stats{grid-template-columns:minmax(0,1fr)} }
+  .lc-box .n b{display:block; font-family:"Barlow Condensed",sans-serif; font-size:28px; color:var(--navy); line-height:1}
   .lc-box .n span{font-size:12px; color:var(--muted)}
   .lc-box .s{font-size:12px; color:var(--muted)}
   .lc-box.team{background:var(--off)}
