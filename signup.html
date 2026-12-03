@@ -268,7 +268,7 @@ function reminderText(s) {
 }
 const mine = () => lsGet(MINE_KEY, []);
 // Helper/volunteer slots (setup, cleanup, etc.) get an optional note; every other slot asks what they're bringing.
-const isHelperSlot = label => /set ?up|clean|helper|volunteer|marshal|chute|timer|check-?in|chaperone|driver|shift|crew/i.test(label);
+const isHelperSlot = label => /set ?up|clean|help|volunteer|marshal|chute|timer|check-?in|chaperone|driver|shift|crew/i.test(label);
 function showModal(html, wide) { $("modalBody").className = "sheet" + (wide ? " wide" : ""); $("modalBody").innerHTML = html; $("modal").classList.add("show"); const f = $("modalBody").querySelector("input,select,textarea,button"); if (f) f.focus(); }
 function closeModal() { $("modal").classList.remove("show"); }
 $("modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
