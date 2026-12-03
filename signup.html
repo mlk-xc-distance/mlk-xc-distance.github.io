@@ -93,13 +93,6 @@
   .slot-edit button{border:0;background:var(--stone);border-radius:6px;cursor:pointer;font-size:18px;color:var(--slate)}
   .tbl-wrap{overflow-x:auto}
   .coach-link{text-align:center;margin-top:24px}
-  /* Christmas lights: shown only while a holiday event is upcoming */
-  .xlights{position:relative;height:34px;overflow:hidden;pointer-events:none;background:transparent}
-  .xlights[hidden]{display:none}
-  .xlights svg{position:absolute;left:0;top:0;width:100%;height:34px}
-  .xlights .bulb{animation:twinkle 1.6s ease-in-out infinite alternate}
-  @keyframes twinkle{0%{opacity:1}60%{opacity:1}100%{opacity:.25}}
-  @media (prefers-reduced-motion:reduce){.xlights .bulb{animation:none}}
   @media (max-width:600px){
     .slot{grid-template-columns:1fr}
     .slot .btn{justify-self:start}
@@ -125,7 +118,6 @@
       <li><a href="index.html#links">Links</a></li>
     </ul>
   </nav>
-  <div class="xlights" id="xlights" hidden aria-hidden="true"></div>
 </header>
 
 <main id="main" class="wrap">
@@ -153,6 +145,8 @@
   </div>
 </footer>
 <script src="quotes.js"></script>
+<script>window.XMAS_LIGHTS_MANUAL = true;</script>
+<script src="xmas-lights.js"></script>
 
 <script>
 /* ============ CONFIG ============
@@ -527,28 +521,12 @@ function editSheet(id) {
 }
 
 /* ============ Christmas lights ============
-   Turn on while any listed (upcoming) event looks like a holiday event. Past events
-   drop off the page the day after, so the lights go away on their own. */
-function drawLights() {
-  const box = $("xlights"), w = Math.max(320, box.offsetWidth || window.innerWidth);
-  const colors = ["#E8463B", "#F5C842", "#3BC46B", "#5B8CFF", "#FFFFFF"];
-  const gap = 46, n = Math.ceil(w / gap) + 1;
-  let wire = "M0 6", bulbs = "";
-  for (let i = 0; i < n; i++) {
-    const x = i * gap, mid = x + gap / 2;
-    wire += ` Q${mid} 16 ${x + gap} 6`;
-    const c = colors[i % colors.length], by = 13;
-    bulbs += `<g transform="translate(${mid} ${by})"><rect x="-2.5" y="-1" width="5" height="4" rx="1" fill="#2B3350"/>` +
-      `<ellipse class="bulb" cx="0" cy="9" rx="4.6" ry="7" fill="${c}" style="animation-delay:${((i * 0.37) % 1.6).toFixed(2)}s;filter:drop-shadow(0 0 4px ${c})"/></g>`;
-  }
-  box.innerHTML = `<svg viewBox="0 0 ${w} 34" preserveAspectRatio="none"><path d="${wire}" stroke="#7F8CC4" stroke-width="1.6" fill="none"/>${bulbs}</svg>`;
-}
+   Same lights as the rest of the site (xmas-lights.js), but only while an upcoming
+   event looks like a holiday event. Past events drop off the page, so they go away on their own. */
 function updateLights() {
   const on = (DATA.sheets || []).some(s => /christmas|holiday|potluck|xmas/i.test(s.title) && !isPast(s.date));
-  $("xlights").hidden = !on;
-  if (on) drawLights();
+  if (on && window.showXmasLights) window.showXmasLights();
 }
-window.addEventListener("resize", () => { if (!$("xlights").hidden) drawLights(); });
 
 /* ============ start ============ */
 if (!API_URL) { $("banner").textContent = "Practice mode: sign-ups are saved on this device only, and no emails are sent."; $("banner").classList.add("show"); }
