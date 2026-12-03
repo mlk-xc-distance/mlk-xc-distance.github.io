@@ -508,6 +508,12 @@ load().then(() => {
   const p = new URLSearchParams(location.search);
   if (p.get("cancel")) confirmCancel(p.get("cancel"), p.get("t"));
   if (location.hash) { const el = document.querySelector(location.hash); if (el) el.scrollIntoView(); }
+  const find = (p.get("find") || "").toLowerCase();
+  if (find) {
+    const sh = DATA.sheets.slice().sort((a, b) => a.date.localeCompare(b.date)).find(s => s.title.toLowerCase().includes(find));
+    const el = sh && document.getElementById("sheet-" + sh.id);
+    if (el) { el.style.outline = "3px solid var(--clay)"; el.scrollIntoView({ block: "start" }); window.scrollBy(0, -80); }
+  }
 });
 </script>
 </body>
