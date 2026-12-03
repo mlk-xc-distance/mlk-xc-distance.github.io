@@ -58,6 +58,13 @@
   .potluck-bar .pb-go{background:#fff; color:#b8232a; font-weight:800; padding:6px 16px; border-radius:999px; font-size:14px; white-space:nowrap;}
   .potluck-bar .pb-main:hover .pb-go{background:#ffe08a;}
   .potluck-bar .pb-x{flex:0 0 44px; background:none; border:0; color:#fff; font-size:24px; cursor:pointer; opacity:.85;}
+  @media (min-width:1040px){
+    .potluck-bar .pb-main{justify-content:center; gap:16px; padding:16px 24px; font-size:21px;}
+    .potluck-bar .pb-ico{font-size:30px;}
+    .potluck-bar .pb-txt{flex:0 1 auto;}
+    .potluck-bar .pb-go{font-size:18px; padding:9px 24px;}
+    .potluck-bar .pb-x{flex-basis:56px; font-size:30px;}
+  }
   @media print{.potluck-bar{display:none !important;}}
   .tl-stats{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; margin:0 0 18px;}
   .tl-stat{background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px;}
