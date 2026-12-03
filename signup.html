@@ -510,7 +510,8 @@ load().then(() => {
   if (location.hash) { const el = document.querySelector(location.hash); if (el) el.scrollIntoView(); }
   const find = (p.get("find") || "").toLowerCase();
   if (find) {
-    const sh = DATA.sheets.slice().sort((a, b) => a.date.localeCompare(b.date)).find(s => s.title.toLowerCase().includes(find));
+    const words = find.split(",").map(w => w.trim()).filter(Boolean);
+    const sh = DATA.sheets.slice().sort((a, b) => a.date.localeCompare(b.date)).find(s => words.some(w => s.title.toLowerCase().includes(w)));
     const el = sh && document.getElementById("sheet-" + sh.id);
     if (el) { el.style.outline = "3px solid var(--clay)"; el.scrollIntoView({ block: "start" }); window.scrollBy(0, -80); }
   }
