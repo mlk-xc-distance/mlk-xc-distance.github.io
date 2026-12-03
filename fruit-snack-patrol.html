@@ -437,6 +437,13 @@ a.tr-btn{display:inline-block;text-decoration:none}
   const ctx = cv.getContext('2d');
   const $ = id => document.getElementById(id);
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Winter: snow from December 1 through January 15 (add ?snow=1 or ?snow=0 to the address to force it on or off)
+  const SNOW = (() => {
+    try { const q = new URLSearchParams(location.search).get('snow'); if (q === '1') return true; if (q === '0') return false; } catch(e){}
+    const d = new Date(), m = d.getMonth();
+    return m === 11 || (m === 0 && d.getDate() <= 15);
+  })();
+  const HATS = ['#1a47c2', '#e2574c', '#2fa37a', '#f2d24b', '#221b29', '#e86aa6', '#ffffff'];
 
   // ---------- storage (best effort) ----------
   const store = {
@@ -525,6 +532,24 @@ a.tr-btn{display:inline-block;text-decoration:none}
 
   function line(g,x1,y1,x2,y2){ g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); }
 
+  // snow blanket over the grass, with drift shadows and a little grass poking through
+  function snowGround(g, S, y0){
+    g.fillStyle = '#eef3f8'; g.fillRect(0, y0, W, H - y0);
+    for (let i = 0; i < 40; i++){ g.fillStyle = 'rgba(140,165,200,.16)'; g.beginPath(); g.ellipse(S()*W, y0 + S()*(H - y0), 20 + S()*40, 4 + S()*8, 0, 0, 7); g.fill(); }
+    for (let i = 0; i < 26; i++){ g.fillStyle = 'rgba(63,122,58,.3)'; g.beginPath(); g.ellipse(S()*W, y0 + S()*(H - y0), 5 + S()*12, 2 + S()*3, S()*.6 - .3, 0, 7); g.fill(); }
+    for (let i = 0; i < W*H/90; i++){ g.fillStyle = S() < .5 ? 'rgba(255,255,255,.8)' : 'rgba(160,180,210,.25)'; g.fillRect(S()*W, y0 + S()*(H - y0), 1.5, 1.5); }
+  }
+  // light dusting of snow on pavement, steps, mats
+  function snowDust(g, S, x, y, w, h, n){
+    for (let i = 0; i < n; i++){ g.fillStyle = 'rgba(255,255,255,' + (.35 + S()*.45) + ')'; g.beginPath(); g.arc(x + S()*w, y + S()*h, .8 + S()*1.8, 0, 7); g.fill(); }
+  }
+  // a soft pile of snow (shoveled to the side)
+  function snowPile(g, S, x, y, w, h){
+    g.fillStyle = 'rgba(120,140,170,.25)'; g.beginPath(); g.ellipse(x + 1.5, y + 2, w/2, h/2, 0, 0, 7); g.fill();
+    g.fillStyle = '#f4f7fb'; g.beginPath(); g.ellipse(x, y, w/2, h/2, 0, 0, 7); g.fill();
+    g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(x - w*.12, y - h*.15, w*.3, h*.28, 0, 0, 7); g.fill();
+  }
+
   // Centennial Park: the Parthenon across the top, its platform and steps, the lawn, a path, Lake Watauga
   function drawPark(g, R){
     const stone = '#d6c197', stoneDk = '#a99064', stoneLt = '#e8d9b6', shadow = '#5f5444';
@@ -532,8 +557,10 @@ a.tr-btn{display:inline-block;text-decoration:none}
     g.fillStyle = '#4c8a3e'; g.fillRect(0, 0, W, H);
     for (let y = L.landBot, i = 0; y < H; y += 26, i++){ if (i % 2){ g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(0, y, W, 26); } }
     for (let i = 0; i < W*H/80; i++){ g.fillStyle = R() < .5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.07)'; g.fillRect(R()*W, R()*H, 1.5, 3); }
-    // lake, bottom left
-    g.fillStyle = '#2f6f8f'; g.beginPath(); g.ellipse(-W*.05, H*.93, W*.32, H*.12, -.15, 0, 7); g.fill();
+    const S = rng(29);
+    if (SNOW) snowGround(g, S, 0);
+    // lake, bottom left (frozen over in winter)
+    g.fillStyle = SNOW ? '#b9d7e6' : '#2f6f8f'; g.beginPath(); g.ellipse(-W*.05, H*.93, W*.32, H*.12, -.15, 0, 7); g.fill();
     g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 1.5;
     for (let i = 0; i < 6; i++){ const x = R()*W*.22, y = H*.86 + R()*H*.1; line(g, x, y, x + 10, y); }
     g.fillStyle = '#fafafa'; [[W*.12, H*.9], [W*.17, H*.93]].forEach(([x, y]) => { g.beginPath(); g.ellipse(x, y, 5, 3.5, 0, 0, 7); g.fill(); g.beginPath(); g.arc(x + 4, y - 3, 2.2, 0, 7); g.fill(); });
@@ -542,6 +569,7 @@ a.tr-btn{display:inline-block;text-decoration:none}
       g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(x + s*.25, y + s*.3, s, s*.8, 0, 0, 7); g.fill();
       for (let k = 0; k < 8; k++){ const a = R()*6.28, d = R()*s*.45; g.fillStyle = k % 2 ? '#2c6a27' : '#22561f'; g.beginPath(); g.arc(x + Math.cos(a)*d, y + Math.sin(a)*d, s*(.4 + R()*.25), 0, 7); g.fill(); }
       g.fillStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.arc(x - s*.25, y - s*.3, s*.3, 0, 7); g.fill();
+      if (SNOW){ for (let k = 0; k < 5; k++){ g.fillStyle = k % 2 ? '#f4f7fb' : '#ffffff'; g.beginPath(); g.arc(x - s*.3 + S()*s*.5, y - s*.35 + S()*s*.4, s*(.16 + S()*.12), 0, 7); g.fill(); } }
     };
     tree(W*.06, L.landBot + H*.12, 30); tree(W*.92, L.landBot + H*.08, 34); tree(W*.95, H*.62, 28); tree(W*.07, H*.62, 26); tree(W*.88, H*.86, 30);
     // three broad steps running the length of the building
@@ -552,12 +580,13 @@ a.tr-btn{display:inline-block;text-decoration:none}
       for (let k = 0; k < 260; k++){ g.fillStyle = R() < .5 ? 'rgba(0,0,0,.05)' : 'rgba(255,255,255,.15)'; g.fillRect(x0 + R()*(x1 - x0), y + R()*tierH, 1.5, 1.5); }
       g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x0, y, x1 - x0, 3);           // riser shadow at the back of each step
       g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x0, y + tierH - 2, x1 - x0, 2); // front edge catches the light
+      if (SNOW){ snowDust(g, S, x0, y + 3, x1 - x0, tierH - 4, 60); g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(x0, y + 3, 18, tierH - 4); g.fillRect(x1 - 18, y + 3, 18, tierH - 4); }
     }
     g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(W*.04 - 6, L.wallH + stepsN * tierH, W*.92 + 12, 4);
     // the Parthenon facade
     const top = 6, pedH = L.wallH * .24, entH = L.wallH * .13, colTop = top + pedH + entH, colBot = L.wallH - 8;
     const fx0 = W*.04, fx1 = W*.96, fw = fx1 - fx0;
-    g.fillStyle = '#b9d6e6'; g.fillRect(0, 0, W, L.wallH);
+    g.fillStyle = SNOW ? '#cfd9e2' : '#b9d6e6'; g.fillRect(0, 0, W, L.wallH);
     g.fillStyle = shadow; g.fillRect(fx0 + 6, colTop, fw - 12, colBot - colTop);           // dark porch behind columns
     g.fillStyle = '#7a6b54'; g.fillRect(fx0 + fw*.38, colTop + (colBot - colTop)*.15, fw*.24, (colBot - colTop)*.85); // doorway
     const nCol = 8, cw = fw / nCol * .52;
@@ -574,6 +603,7 @@ a.tr-btn{display:inline-block;text-decoration:none}
     for (let x = fx0 + 6; x < fx1 - 6; x += 14){ g.fillStyle = stoneDk; g.fillRect(x, top + pedH + entH*.55, 5, entH*.4); }
     g.fillStyle = stone; g.beginPath(); g.moveTo(fx0 - 4, top + pedH); g.lineTo(W/2, top); g.lineTo(fx1 + 4, top + pedH); g.closePath(); g.fill(); // pediment
     g.fillStyle = stoneDk; g.beginPath(); g.moveTo(fx0 + 14, top + pedH - 3); g.lineTo(W/2, top + 7); g.lineTo(fx1 - 14, top + pedH - 3); g.closePath(); g.fill();
+    if (SNOW){ g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(fx0 - 3, top + pedH - 1); g.lineTo(W/2, top - 1); g.lineTo(fx1 + 3, top + pedH - 1); g.stroke(); g.fillStyle = '#ffffff'; g.fillRect(fx0, top + pedH + entH - 2, fw, 2); }
     g.fillStyle = stoneLt; g.fillRect(fx0 - 4, colBot, fw + 8, 8);                          // base
     g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, L.wallH, W, 4);
   }
@@ -591,6 +621,8 @@ a.tr-btn{display:inline-block;text-decoration:none}
       g.fillStyle = R() < .5 ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.08)';
       g.fillRect(R()*W, R()*H, 1.5, 3);
     }
+    const S = rng(29);
+    if (SNOW) snowGround(g, S, 0);
 
     // landing slab
     const lw = L.landX1 - L.landX0;
@@ -600,6 +632,10 @@ a.tr-btn{display:inline-block;text-decoration:none}
     g.strokeStyle = 'rgba(70,60,50,.22)'; g.lineWidth = 1;
     for (let i = 1; i < 4; i++) line(g, L.landX0 + lw*i/4, L.wallH, L.landX0 + lw*i/4, L.landBot);
     line(g, L.landX0, (L.wallH+L.landBot)/2, L.landX1, (L.wallH+L.landBot)/2);
+    if (SNOW){
+      snowDust(g, S, L.landX0, L.wallH, lw, L.landBot - L.wallH, 160);
+      for (let y = L.wallH + 14; y < L.landBot - 6; y += 22){ snowPile(g, S, L.landX0 + 5 + S()*3, y, 13 + S()*9, 17 + S()*11); snowPile(g, S, L.landX1 - 5 - S()*3, y + 9, 13 + S()*9, 17 + S()*11); }
+    }
 
     // stairs
     const stepH = Math.max(18, H * 0.045), sw = L.stX1 - L.stX0;
@@ -611,6 +647,11 @@ a.tr-btn{display:inline-block;text-decoration:none}
       g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(L.stX0, y + 3, sw, 1.5);
     }
     g.fillStyle = '#a7a196'; g.fillRect(L.stX0 - 10, L.landBot, 10, H - L.landBot); g.fillRect(L.stX1, L.landBot, 10, H - L.landBot);
+    if (SNOW){
+      snowDust(g, S, L.stX0, L.landBot, sw, H - L.landBot, 180);
+      for (let y = L.landBot + 4; y < H; y += stepH){ g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.ellipse(L.stX0 + 5, y + stepH*.55, 6 + S()*6, stepH*(.3 + S()*.12), 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(L.stX1 - 5, y + stepH*.55, 6 + S()*6, stepH*(.3 + S()*.12), 0, 0, 7); g.fill(); }
+      g.fillStyle = '#f4f7fb'; g.fillRect(L.stX0 - 10, L.landBot, 10, H - L.landBot); g.fillRect(L.stX1, L.landBot, 10, H - L.landBot);
+    }
 
     // railings (stairs + landing edge)
     g.strokeStyle = '#3d434b'; g.lineWidth = 3.5; g.lineCap = 'round';
@@ -626,6 +667,7 @@ a.tr-btn{display:inline-block;text-decoration:none}
       for (let k = 0; k < 7; k++){ const a = R()*6.28, d = R()*s*.5;
         g.fillStyle = k % 2 ? '#2f6a2c' : '#25571f'; g.beginPath(); g.arc(x + Math.cos(a)*d, y + Math.sin(a)*d, s*(.35 + R()*.25), 0, 7); g.fill(); }
       g.fillStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.arc(x - s*.2, y - s*.25, s*.25, 0, 7); g.fill();
+      if (SNOW){ for (let k = 0; k < 4; k++){ g.fillStyle = k % 2 ? '#f4f7fb' : '#ffffff'; g.beginPath(); g.arc(x - s*.3 + S()*s*.5, y - s*.35 + S()*s*.35, s*(.16 + S()*.12), 0, 7); g.fill(); } }
     };
     // yoga mats in the grass beside the doors
     const mat = (cx, cy, w, h, rot, c1, c2) => {
@@ -637,6 +679,7 @@ a.tr-btn{display:inline-block;text-decoration:none}
       g.fillStyle = c2; g.fillRect(-w/2 - 1, h/2 - 10, w + 2, 12);
       g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(-w/2 - 1, h/2 - 8, w + 2, 2);
       g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(-w/2 - 1, h/2, w + 2, 2);
+      if (SNOW) snowDust(g, S, -w/2, -h/2, w, h, 40);
       g.restore();
     };
     const mh = Math.min((L.landBot - L.wallH) * .7, W * .36), mw = Math.min(W * .13, mh * .42);
@@ -667,6 +710,7 @@ a.tr-btn{display:inline-block;text-decoration:none}
     }
     for (let k = 0; k < 120; k++){ g.fillStyle = R()<.5?'rgba(0,0,0,.08)':'rgba(255,200,170,.07)'; g.fillRect(R()*W, R()*L.wallH, bw-2, bh-2); }
     g.fillStyle = '#7d8086'; g.fillRect(0, L.wallH - 6, W, 6); // concrete footing
+    if (SNOW){ g.fillStyle = '#f4f7fb'; for (let x = 0; x < W; x += 10) { g.beginPath(); g.ellipse(x + 5, L.wallH - 3, 7, 3 + S()*1.5, 0, 0, 7); g.fill(); } }
     g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, L.wallH, W, 5);
 
     // gym doors
@@ -2136,10 +2180,10 @@ a.tr-btn{display:inline-block;text-decoration:none}
     ctx.beginPath(); ctx.arc(armX + swing, -r*.82, r*.24, 0, 7); ctx.fill();
     ctx.beginPath(); ctx.arc(armX - swing, r*.82, r*.24, 0, 7); ctx.fill();
     // shoulders / shirt
-    const shirt = k.type === 'sneaker' ? '#4a4f5a' : k.shirt;
+    const shirt = k.type === 'sneaker' ? '#4a4f5a' : (SNOW && k.shirt === '#ffffff' && !k.trim ? '#7a4fd0' : k.shirt);
     ctx.fillStyle = shirt; ctx.beginPath(); ctx.ellipse(0, 0, r*.52, r*.92, 0, 0, 7); ctx.fill();
     if (k.trim){ ctx.fillStyle = k.trim; ctx.fillRect(-r*.14, -r*.9, r*.28, r*1.8); ctx.fillRect(-r*.5, -r*.12, r*.18, r*.24); }
-    ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.strokeStyle = SNOW ? 'rgba(0,0,0,.45)' : 'rgba(0,0,0,.25)'; ctx.lineWidth = 1.5; ctx.stroke();
     // head
     if (k.type === 'sneaker'){
       ctx.fillStyle = '#3a3e47'; ctx.beginPath(); ctx.arc(r*.02, 0, r*.58, 0, 7); ctx.fill();
@@ -2147,6 +2191,13 @@ a.tr-btn{display:inline-block;text-decoration:none}
     } else {
       ctx.fillStyle = k.skin; ctx.beginPath(); ctx.arc(r*.08, 0, r*.5, 0, 7); ctx.fill();
       ctx.fillStyle = k.hair; ctx.beginPath(); ctx.arc(r*.04, 0, r*.52, Math.PI*.42, Math.PI*1.58); ctx.fill();
+      if (SNOW && !k.trim){
+        // winter hat with a pompom
+        if (!k.hat) k.hat = pick(HATS);
+        ctx.fillStyle = k.hat; ctx.beginPath(); ctx.arc(r*.02, 0, r*.54, Math.PI*.55, Math.PI*1.45); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = k.hat === '#ffffff' ? '#e2574c' : '#ffffff'; ctx.beginPath(); ctx.arc(-r*.42, 0, r*.17, 0, 7); ctx.fill();
+      }
     }
     // carried pouch(es)
     if (k.carry){ for (let i = 0; i < k.carry; i++) drawPouch(r*.95, (i - (k.carry-1)/2) * r*.5, r*.55, Math.PI/2); }
@@ -2194,7 +2245,7 @@ a.tr-btn{display:inline-block;text-decoration:none}
     const amp = shakeAmt();
     const shx = amp ? (Math.random() - .5) * 2 * amp : 0, shy = amp ? (Math.random() - .5) * 2 * amp : 0;
     ctx.setTransform(1,0,0,1,0,0);
-    if (amp){ ctx.fillStyle = '#3f7a3a'; ctx.fillRect(0, 0, cv.width, cv.height); }
+    if (amp){ ctx.fillStyle = SNOW ? '#eef3f8' : '#3f7a3a'; ctx.fillRect(0, 0, cv.width, cv.height); }
     ctx.drawImage(sceneCv, shx * DPR, shy * DPR);
     ctx.setTransform(DPR,0,0,DPR,shx * DPR,shy * DPR);
 
@@ -2277,6 +2328,7 @@ a.tr-btn{display:inline-block;text-decoration:none}
       ctx.strokeStyle = 'rgba(255,250,241,' + (1 - r.t/.35) + ')'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(r.x, r.y, 8 + r.t * 90, 0, 7); ctx.stroke();
     }
+    if (SNOW) drawSnowfall();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const f of floats){
       ctx.globalAlpha = 1 - f.t; ctx.font = '18px "Lilita One", system-ui, sans-serif';
@@ -2287,6 +2339,25 @@ a.tr-btn{display:inline-block;text-decoration:none}
       ctx.fillStyle = f.color; ctx.fillText(f.text, fx, y);
     }
     ctx.globalAlpha = 1;
+  }
+
+  // falling snow (fewer, slower flakes when reduced motion is on)
+  let flakes = null, flakeKey = '', flakeLast = 0;
+  function newFlake(anywhere){ const z = .35 + Math.random() * .65; return { x: Math.random() * W, y: anywhere ? Math.random() * H : -6, z, ph: Math.random() * 6.28 }; }
+  function drawSnowfall(){
+    const now = performance.now(), dt = flakeLast ? Math.min(.05, (now - flakeLast) / 1000) : 0; flakeLast = now;
+    const key = W + 'x' + H;
+    if (!flakes || flakeKey !== key){ flakeKey = key; flakes = []; for (let i = 0, n = reduceMotion ? 24 : 70; i < n; i++) flakes.push(newFlake(true)); }
+    const sp = reduceMotion ? .45 : 1, t = now / 1000;
+    for (const f of flakes){
+      f.y += (16 + 34 * f.z) * sp * dt;
+      f.x += Math.sin(t * .9 + f.ph) * 10 * f.z * sp * dt;
+      if (f.y > H + 6){ Object.assign(f, newFlake(false)); }
+      if (f.x < -6) f.x += W + 12; else if (f.x > W + 6) f.x -= W + 12;
+      const rad = .9 + f.z * 1.9;
+      ctx.fillStyle = 'rgba(90,110,140,.22)'; ctx.beginPath(); ctx.arc(f.x + .8, f.y + .8, rad, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,' + (.6 + f.z * .4) + ')'; ctx.beginPath(); ctx.arc(f.x, f.y, rad, 0, 7); ctx.fill();
+    }
   }
 
   // ---------- loop ----------
