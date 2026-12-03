@@ -46,6 +46,12 @@
   .bar.full i{background:#1E8A4C}
   .count{font-size:14px;color:var(--slate)}
   .names{font-size:14px;color:var(--pine);margin-top:2px}
+  .coming{margin-top:6px;font-size:15px}
+  .coming-h{font-size:13px;color:var(--slate);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  .coming ul{margin:2px 0 0;padding-left:18px}
+  .coming li{margin:2px 0}
+  .coming li span{color:var(--slate)}
+  .coming li.me b{background:var(--clay-soft);border-radius:4px;padding:0 4px}
   .names .me{background:var(--clay-soft);border-radius:4px;padding:0 5px;font-weight:600}
   .btn{font:inherit;font-weight:700;font-size:15px;border:0;border-radius:9px;padding:10px 16px;cursor:pointer;background:var(--clay);color:#fff;white-space:nowrap}
   .btn:hover{background:#2443c9}
@@ -261,6 +267,8 @@ function reminderText(s) {
   return (d === 0 ? "Same day" : d === 1 ? "1 day before" : d + " days before") + " at " + hourLabel(s.remindHour);
 }
 const mine = () => lsGet(MINE_KEY, []);
+// Helper/volunteer slots (setup, cleanup, etc.) get an optional note; every other slot asks what they're bringing.
+const isHelperSlot = label => /set ?up|clean|helper|volunteer|marshal|chute|timer|check-?in|chaperone|driver|shift|crew/i.test(label);
 function showModal(html, wide) { $("modalBody").className = "sheet" + (wide ? " wide" : ""); $("modalBody").innerHTML = html; $("modal").classList.add("show"); const f = $("modalBody").querySelector("input,select,textarea,button"); if (f) f.focus(); }
 function closeModal() { $("modal").classList.remove("show"); }
 $("modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
@@ -302,7 +310,9 @@ function render() {
             <div class="slot-label">${esc(sl.label)}${sl.time ? `<span class="slot-time">${esc(sl.time)}</span>` : ""}</div>
             <div class="bar${left <= 0 ? " full" : ""}"><i style="width:${pct}%"></i></div>
             <div class="count">${taken} of ${sl.qty} filled${left <= 0 ? " ✓" : ""}</div>
-            ${sus.length ? `<div class="names">${sus.map(s => `<span class="${myIds.has(s.id) ? "me" : ""}">${esc(s.name)}${s.qty > 1 ? " ×" + s.qty : ""}${s.comment ? ` <span style="color:var(--slate)">(${esc(s.comment)})</span>` : ""}</span>`).join(", ")}</div>` : ""}
+            ${sus.length ? (isHelperSlot(sl.label)
+              ? `<div class="names">${sus.map(s => `<span class="${myIds.has(s.id) ? "me" : ""}">${esc(s.name)}${s.qty > 1 ? " ×" + s.qty : ""}${s.comment ? ` <span style="color:var(--slate)">(${esc(s.comment)})</span>` : ""}</span>`).join(", ")}</div>`
+              : `<div class="coming"><div class="coming-h">Already coming:</div><ul>${sus.map(s => `<li class="${myIds.has(s.id) ? "me" : ""}"><b>${esc(s.comment || "Something tasty")}</b>${s.qty > 1 ? " ×" + s.qty : ""} <span>— ${esc(s.name)}</span></li>`).join("")}</ul></div>`) : ""}
           </div>
           <button class="btn" data-signup="${esc(sl.id)}" ${left <= 0 ? "disabled" : ""}>${left <= 0 ? "Full" : "Sign up"}</button>
         </div>`;
@@ -320,7 +330,8 @@ document.addEventListener("click", e => {
 
 function openSignup(slotId) {
   const sl = DATA.slots.find(s => s.id === slotId), sh = DATA.sheets.find(s => s.id === sl.sheetId);
-  const taken = DATA.signups.filter(s => s.slotId === sl.id).reduce((n, s) => n + +s.qty, 0), left = sl.qty - taken;
+  const sus = DATA.signups.filter(s => s.slotId === sl.id);
+  const taken = sus.reduce((n, s) => n + +s.qty, 0), left = sl.qty - taken;
   const last = lsGet("mlkxc-signups-contact", {});
   showModal(`<h3>${esc(sl.label)}</h3>
     <p class="sub">${esc(sh.title)} · ${esc(fmtShort(sh.date))}${sl.time ? " · " + esc(sl.time) : ""}</p>
@@ -332,7 +343,10 @@ function openSignup(slotId) {
         <div><label class="f" for="fPhone">Phone <small>(optional, coaches only)</small></label><input class="i" id="fPhone" type="tel" autocomplete="tel" value="${esc(last.phone || "")}"></div>
         ${left > 1 ? `<div><label class="f" for="fQty">How many?</label><select class="i" id="fQty">${Array.from({ length: left }, (_, i) => `<option>${i + 1}</option>`).join("")}</select></div>` : ""}
       </div>
-      <label class="f" for="fNote">Note <small>(optional, e.g. "baked ziti")</small></label><input class="i" id="fNote" maxlength="200">
+      ${isHelperSlot(sl.label)
+        ? `<label class="f" for="fNote">Note <small>(optional)</small></label><input class="i" id="fNote" maxlength="200">`
+        : `<label class="f" for="fNote">What are you bringing? <small>(so others can see what's covered)</small></label><input class="i" id="fNote" maxlength="200" required placeholder="e.g. Grandma's sugar cookies">
+           ${sus.length ? `<div class="sub" style="margin:8px 0 0">Already coming: ${sus.map(s => esc(s.comment || "something")).join(", ")}</div>` : ""}`}
       <div class="err" id="fErr"></div>
       <div class="actions"><button type="button" class="btn ghost" onclick="closeModal()">Back</button><button class="btn" id="fGo">Sign me up</button></div>
     </form>`);
@@ -340,6 +354,7 @@ function openSignup(slotId) {
     ev.preventDefault();
     const req = { action: "signup", slotId, name: $("fName").value, email: $("fEmail").value, phone: $("fPhone").value,
                   qty: $("fQty") ? +$("fQty").value : 1, comment: $("fNote").value };
+    if ($("fNote").required && !$("fNote").value.trim()) { $("fErr").textContent = "Please tell us what you're bringing."; return; }
     $("fGo").disabled = true; $("fGo").textContent = "Saving…"; $("fErr").textContent = "";
     api(req).then(r => {
       if (!r.ok) throw new Error(r.error);
