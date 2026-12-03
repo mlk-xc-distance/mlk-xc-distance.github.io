@@ -63,8 +63,11 @@
   .tl-week.now{border-color:var(--clay); box-shadow:0 0 0 2px var(--clay-soft);}
   .tl-week .h{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font-weight:700; color:var(--pine);}
   .tl-week .h span{font-weight:600; color:var(--slate);}
-  .tl-week .shout{margin:6px 0 0; font-size:15px; color:#2b3550;}
-  .tl-week .shout b{color:var(--clay);}
+  .tl-week .shout{margin:10px 0 0; padding:10px 12px; border-radius:10px; border-left:5px solid #e8a200; background:linear-gradient(90deg,#fff5d6,#ffeaea 55%,#e8f6ee);}
+  .tl-week .shout .lbl{display:block; font-family:"Oswald",sans-serif; font-size:15px; letter-spacing:.06em; text-transform:uppercase; color:#8a5a00; margin:0 0 6px;}
+  .tl-week .chips{display:flex; flex-wrap:wrap; gap:6px 8px;}
+  .tl-week .chip{display:inline-block; padding:3px 12px; border-radius:999px; background:#fff; border:2px solid var(--c); color:#1d2740; font-weight:800; font-size:15px; box-shadow:0 1px 0 rgba(0,0,0,.06);}
+  .tl-week.now .shout{box-shadow:0 0 0 2px #ffe08a;}
   .tl-more{font:inherit; font-weight:600; color:var(--clay); background:none; border:0; padding:6px 0; cursor:pointer; text-decoration:underline;}
   .hero .off-note{margin:14px 0 0; max-width:60ch; color:#dfe5fb; font-size:15px;}
   .off-live{display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px 18px; margin:14px 0 0; padding:10px 16px; border-radius:12px; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.28); color:#fff; text-decoration:none;}
@@ -847,7 +850,8 @@ const MEETS = [
       const cur = byWk[thisWk] || { runs: 0, minutes: 0, athletes: [] };
       const rows = wks.slice().reverse().map(k => {
         const w = byWk[k] || { runs: 0, minutes: 0, athletes: [] };
-        const shout = w.athletes.length ? `<p class="shout"><b>Shout-out:</b> ${w.athletes.join(', ')}</p>` : '';
+        const SH = ['#e0393e', '#2f9e5b', '#e8a200', '#2f7de1'];
+        const shout = w.athletes.length ? `<div class="shout"><span class="lbl">📣 Shout-out${k === thisWk ? ' this week!' : '!'}</span><div class="chips">${w.athletes.map((a, i) => `<span class="chip" style="--c:${SH[i % SH.length]}">${a}</span>`).join('')}</div></div>` : '';
         return `<div class="tl-week${k === thisWk ? ' now' : ''}"><div class="h">Week of ${fmtWk(k)}${k === thisWk ? ' (this week)' : ''}<span>${nf(w.runs)} runs · ${nf(w.minutes)} min</span></div>${shout}</div>`;
       });
       const shown = tlShowAll ? rows : rows.slice(0, 4);

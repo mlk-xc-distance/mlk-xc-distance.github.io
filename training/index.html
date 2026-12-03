@@ -80,6 +80,11 @@
   .lc-wk .h span{font-weight:600; color:var(--muted)}
   .lc-wk .r{color:var(--muted); font-size:13px; margin-top:2px}
   .lc-wk .r b{color:var(--ink)}
+  .lc-wk .shout{margin:8px 0 2px; padding:9px 10px; border-radius:10px; border-left:5px solid #e8a200; background:linear-gradient(90deg,#fff5d6,#ffeaea 55%,#e8f6ee)}
+  .lc-wk .shout .lbl{display:block; font-family:"Barlow Condensed",sans-serif; font-size:16px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#8a5a00; margin:0 0 6px}
+  .lc-wk .chips{display:flex; flex-wrap:wrap; gap:6px 8px}
+  .lc-wk .chip{display:inline-block; padding:3px 11px; border-radius:999px; background:#fff; border:2px solid var(--c); color:var(--navy); font-weight:800; font-size:14px}
+  .lc-wk .chip.me{background:var(--c); color:#fff; text-shadow:0 1px 1px rgba(0,0,0,.4)}
   #logCard [hidden]{display:none !important}
   .lc-brief .row{display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:6px 0; border-top:1px solid var(--line)}
   .lc-brief .row:first-child{border-top:0; padding-top:0}
@@ -843,11 +848,12 @@
     if(!API_URL || !SESS || teamAsked) return; teamAsked=true;
     fetch(API_URL+"?action=teamSummary").then(r=>r.json()).then(d=>{ if(d&&d.ok&&Array.isArray(d.weeks)){ TEAM=d; renderLogCard(); } }).catch(()=>{ teamAsked=false; });
   }
+  const norm=s=>String(s||"").toLowerCase().replace(/[^a-z ]/g,"").replace(/\s+/g," ").trim();
   function renderLogCard(){
     const card=$("logCard"); if(!card) return;
     if(!SESS){ card.hidden=true; return; }
     card.hidden=false; fetchTeam();
-    const mine=myWeeks(), tw={}; if(TEAM) TEAM.weeks.forEach(x=>tw[x.weekOf]=x);
+    const me=norm(SESS&&SESS.name), mine=myWeeks(), tw={}; if(TEAM) TEAM.weeks.forEach(x=>tw[x.weekOf]=x);
     const thisWk=iso(mondayOf(today)), first=iso(mondayOf(START));
     const sum=Object.keys(mine).reduce((a,k)=>{ a.runs+=mine[k].runs; a.min+=mine[k].min; a.mi+=mine[k].mi; return a; },{runs:0,min:0,mi:0});
     const cur=mine[thisWk]||{runs:0,min:0,mi:0}, tcur=tw[thisWk]||{runs:0,minutes:0};
@@ -866,7 +872,7 @@
       const lbl=short(new Date(k+"T12:00:00"));
       return `<div class="lc-wk${k===thisWk?" now":""}"><div class="h">Week of ${lbl}${k===thisWk?" (this week)":""}${TEAM?`<span>Team: ${nf(t.runs)} runs · ${nf(t.minutes)} min</span>`:""}</div>`+
         `<div class="r">You: <b>${nf(m.runs)} run${m.runs===1?"":"s"} · ${nf(Math.round(m.min))} min${miTxt(m)}</b></div>`+
-        (TEAM&&t.athletes.length?`<div class="r">Shout-out: ${t.athletes.map(esc).join(", ")}</div>`:"")+`</div>`;
+        (TEAM&&t.athletes.length?`<div class="shout"><span class="lbl">📣 Shout-out${k===thisWk?" this week!":"!"}</span><div class="chips">${t.athletes.map((a,i)=>`<span class="chip${norm(a)===me?" me":""}" style="--c:${["#e0393e","#2f9e5b","#e8a200","#2f7de1"][i%4]}">${esc(a)}${norm(a)===me?" ⭐ you":""}</span>`).join("")}</div></div>`:"")+`</div>`;
     });
     $("lcWeeks").innerHTML=(lcAll?rows:rows.slice(0,3)).join("")+(rows.length>3?`<button type="button" class="lc-more" id="lcMore">${lcAll?"Show fewer weeks":"Show all "+rows.length+" weeks"}</button>`:"");
     const mb=$("lcMore"); if(mb) mb.onclick=()=>{ lcAll=!lcAll; renderLogCard(); };
