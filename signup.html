@@ -89,15 +89,27 @@
   table.su td{border-bottom:1px solid var(--line);padding:6px;vertical-align:top}
   .tag{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:3px}
   .tag.closed{background:#EEE;color:#555}.tag.past{background:#EEE;color:#555}.tag.open{background:#DFF3E6;color:#1E6B3E}
-  .slot-edit{display:grid;grid-template-columns:2fr 1.3fr 70px 34px;gap:6px;margin-bottom:6px}
-  .slot-edit button{border:0;background:var(--stone);border-radius:6px;cursor:pointer;font-size:18px;color:var(--slate)}
+  .slot-edit{display:grid;grid-template-columns:28px 2fr 1.3fr 64px 30px 30px 30px;gap:6px;margin-bottom:6px;align-items:stretch;background:#fff;border-radius:8px}
+  .slot-edit button{border:0;background:var(--stone);border-radius:6px;cursor:pointer;font-size:16px;color:var(--slate);padding:0}
+  .slot-edit .moves{display:contents}
+  .slot-edit button:disabled{opacity:.3;cursor:default}
+  .slot-edit .grip{display:flex;align-items:center;justify-content:center;cursor:grab;color:var(--slate);font-size:18px;touch-action:none;user-select:none;border-radius:6px}
+  .slot-edit .grip:hover{background:var(--stone)}
+  .slot-edit.dragging{box-shadow:0 6px 18px rgba(20,34,94,.25);position:relative;z-index:2;opacity:.95}
+  .slot-edit.dragging .grip{cursor:grabbing}
   .tbl-wrap{overflow-x:auto}
   .coach-link{text-align:center;margin-top:24px}
   @media (max-width:600px){
     .slot{grid-template-columns:1fr}
     .slot .btn{justify-self:start}
     .row2{grid-template-columns:1fr}
-    .slot-edit{grid-template-columns:1fr 1fr 60px 34px}
+    .slot-edit{grid-template-columns:24px 1fr 52px auto;grid-template-rows:auto auto;padding-bottom:6px;border-bottom:1px solid var(--line)}
+    .slot-edit .grip{grid-row:1 / span 2}
+    .slot-edit [data-k=label]{grid-column:2 / span 3}
+    .slot-edit [data-k=time]{grid-column:2;grid-row:2}
+    .slot-edit [data-k=qty]{grid-column:3;grid-row:2}
+    .slot-edit .moves{grid-column:4;grid-row:2;display:flex;gap:5px}
+    .slot-edit .moves button{width:36px}
   }
 </style>
 </head>
@@ -473,11 +485,16 @@ function editSheet(id) {
   const sh = id ? ADMIN.sheets.find(s => s.id === id) : { title: "", date: "", location: "", description: "", remindDays: "1", remindHour: "18", status: "open" };
   let slots = id ? ADMIN.slots.filter(s => s.sheetId === id).sort((a, b) => a.order - b.order).map(s => ({ ...s })) : [{ label: "", time: "", qty: 1 }];
   const hours = Array.from({ length: 17 }, (_, i) => i + 6);
-  const slotRows = () => slots.map((s, i) => `<div class="slot-edit">
+  const slotRows = () => slots.map((s, i) => `<div class="slot-edit" data-row="${i}">
+      <div class="grip" data-grip="${i}" title="Drag to reorder" aria-hidden="true">⠿</div>
       <input class="i" placeholder="Slot (e.g. Water table)" data-k="label" data-i="${i}" value="${esc(s.label)}">
       <input class="i" placeholder="Time (optional)" data-k="time" data-i="${i}" value="${esc(s.time)}">
       <input class="i" type="number" min="1" title="How many needed" data-k="qty" data-i="${i}" value="${esc(s.qty)}">
-      <button type="button" data-rm="${i}" aria-label="Remove slot">×</button></div>`).join("");
+      <div class="moves">
+        <button type="button" data-up="${i}" aria-label="Move up" ${i === 0 ? "disabled" : ""}>▲</button>
+        <button type="button" data-down="${i}" aria-label="Move down" ${i === slots.length - 1 ? "disabled" : ""}>▼</button>
+        <button type="button" data-rm="${i}" aria-label="Remove slot">×</button>
+      </div></div>`).join("");
   showModal(`<h3>${id ? "Edit sign-up" : "New sign-up"}</h3>
     <form id="shForm">
       <label class="f" for="eTitle">Title</label><input class="i" id="eTitle" value="${esc(sh.title)}" placeholder="e.g. Home Meet Volunteers" required>
@@ -505,7 +522,36 @@ function editSheet(id) {
   $("eStatus").value = sh.status === "closed" ? "closed" : "open";
   const syncSlots = () => $("slotRows").querySelectorAll("input").forEach(inp => { slots[inp.dataset.i][inp.dataset.k] = inp.value; });
   $("addSlot").onclick = () => { syncSlots(); slots.push({ label: "", time: "", qty: 1 }); $("slotRows").innerHTML = slotRows(); };
-  $("slotRows").onclick = e => { const b = e.target.closest("[data-rm]"); if (!b) return; syncSlots(); slots.splice(+b.dataset.rm, 1); $("slotRows").innerHTML = slotRows(); };
+  const redraw = () => { $("slotRows").innerHTML = slotRows(); };
+  const move = (from, to) => { if (to < 0 || to >= slots.length || from === to) return; const [x] = slots.splice(from, 1); slots.splice(to, 0, x); };
+  $("slotRows").onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    syncSlots();
+    if (b.dataset.rm) slots.splice(+b.dataset.rm, 1);
+    else if (b.dataset.up) move(+b.dataset.up, +b.dataset.up - 1);
+    else if (b.dataset.down) move(+b.dataset.down, +b.dataset.down + 1);
+    else return;
+    redraw();
+  };
+  // Drag the ⠿ handle to slide a slot up or down (mouse or finger)
+  $("slotRows").addEventListener("pointerdown", e => {
+    const g = e.target.closest("[data-grip]"); if (!g) return;
+    e.preventDefault(); syncSlots();
+    const box = $("slotRows"); let row = g.parentElement, idx = +g.dataset.grip, startY = e.clientY;
+    row.classList.add("dragging"); g.setPointerCapture(e.pointerId);
+    const onMove = ev => {
+      row.style.transform = `translateY(${ev.clientY - startY}px)`;
+      const rows = [...box.children], r = row.getBoundingClientRect(), mid = r.top + r.height / 2;
+      const prev = rows[idx - 1], next = rows[idx + 1];
+      if (prev && mid < prev.getBoundingClientRect().top + prev.offsetHeight / 2) {
+        box.insertBefore(row, prev); move(idx, idx - 1); idx--; startY -= prev.offsetHeight + 6; row.style.transform = `translateY(${ev.clientY - startY}px)`;
+      } else if (next && mid > next.getBoundingClientRect().top + next.offsetHeight / 2) {
+        box.insertBefore(next, row); move(idx, idx + 1); idx++; startY += next.offsetHeight + 6; row.style.transform = `translateY(${ev.clientY - startY}px)`;
+      }
+    };
+    const onUp = () => { g.removeEventListener("pointermove", onMove); g.removeEventListener("pointerup", onUp); g.removeEventListener("pointercancel", onUp); redraw(); };
+    g.addEventListener("pointermove", onMove); g.addEventListener("pointerup", onUp); g.addEventListener("pointercancel", onUp);
+  });
   $("shForm").onsubmit = ev => {
     ev.preventDefault(); syncSlots();
     const off = $("eRemD").value === "off";
