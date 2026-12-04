@@ -96,6 +96,17 @@
   .lc-toggle .ch{display:inline-block; transition:transform .2s; font-size:12px}
   .lc-toggle[aria-expanded="true"] .ch{transform:rotate(180deg)}
   #lcDetails{margin-top:12px}
+  .ml-item{background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:0 0 8px; cursor:pointer}
+  .ml-item:hover{border-color:var(--royal)}
+  .ml-item.hurt{border-color:#e7a3a3; background:#fdf3f3}
+  .ml-item.cant{background:var(--off)}
+  .ml-top{display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-weight:700; color:var(--navy); font-size:14px}
+  .ml-top span{font-weight:600; color:var(--muted); font-size:13px; text-align:right}
+  .ml-r{font-size:13px; color:var(--muted); margin-top:2px}
+  .ml-r b{color:var(--ink)}
+  .ml-n{font-size:14px; margin-top:6px; color:var(--ink); white-space:pre-wrap; overflow-wrap:anywhere}
+  .ml-n::before{content:"Notes: "; font-weight:700; color:var(--muted)}
+  .ml-item a{font-size:13px; font-weight:600}
   .lc-more{font:inherit; font-size:13px; font-weight:600; color:var(--royal); background:none; border:0; padding:4px 0; cursor:pointer; text-decoration:underline}
   .strip{display:flex;gap:4px;overflow-x:auto;padding-bottom:4px}
   .wk{flex:1 0 54px;border:2px solid transparent;border-radius:9px;padding:6px 4px;text-align:center;cursor:pointer;font:inherit;background:var(--off)}
@@ -311,6 +322,12 @@
     </div>
 
     <div class="days" id="days"></div>
+
+    <div class="card" id="myLogCard" hidden>
+      <h2>My log</h2>
+      <p class="muted" style="margin:0 0 10px">Every run you've logged, newest first. Tap one to see it or change it.</p>
+      <div id="mlList"></div>
+    </div>
 
     <div class="card info">
       <h2>Why this week looks like this</h2>
@@ -623,6 +640,7 @@
       (wInfo?`<div class="stat small"><b>${wInfo.label}</b><span>build cycle</span></div>`:"");
     $("prev").disabled=wi===0; $("next").disabled=wi===MONDAYS.length-1;
     renderLogCard();
+    renderMyLog();
 
     const kmap={easy:"k-easy",hard:"k-hard",long:"k-long",off:"k-off",race:"k-race",act:"k-act"};
     $("days").innerHTML=ds.map((x,i)=>{
@@ -877,6 +895,40 @@
     $("lcWeeks").innerHTML=(lcAll?rows:rows.slice(0,3)).join("")+(rows.length>3?`<button type="button" class="lc-more" id="lcMore">${lcAll?"Show fewer weeks":"Show all "+rows.length+" weeks"}</button>`:"");
     const mb=$("lcMore"); if(mb) mb.onclick=()=>{ lcAll=!lcAll; renderLogCard(); };
   }
+  // ---------- My log: the athlete's own entries, newest first ----------
+  let mlAll=false;
+  const ST_TXT={planned:"As planned",changed:"Changed it"};
+  function renderMyLog(){
+    const card=$("myLogCard"); if(!card) return;
+    const list=Object.keys(LOGS).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).sort().reverse().map(k=>LOGS[k]);
+    if(!list.length){ card.hidden=true; return; }
+    card.hidden=false;
+    const show=mlAll?list:list.slice(0,7);
+    $("mlList").innerHTML=show.map(l=>{
+      const d=parseISO(l.date), cant=isCant(l.status), sr=splitReason(l.notes), note=cant?sr.rest:String(l.notes||"");
+      const head=`${DAYS[(d.getDay()+6)%7]}, ${short(d)}`;
+      const line=cant
+        ? `<b>Can't run</b>${sr.reason?` · ${esc(sr.reason)}`:""}`
+        : `<b>${esc(l.actualMin||0)} min</b>${l.miles?` · ${esc(l.miles)} mi`:""}${l.effort?` · effort ${esc(l.effort)}`:""}${ST_TXT[l.status]?` · ${ST_TXT[l.status]}`:""}`;
+      return `<div class="ml-item${l.hurts?" hurt":""}${cant?" cant":""}" role="button" tabindex="0" data-date="${esc(l.date)}">`+
+        `<div class="ml-top">${head}<span>${esc(l.planned||"")}</span></div>`+
+        `<div class="ml-r">${line}${l.hurts?" · <b>something hurts</b>":""}</div>`+
+        (note?`<div class="ml-n">${esc(note)}</div>`:"")+
+        (l.strava&&!cant?`<div class="ml-r"><a href="${esc(l.strava)}" target="_blank" rel="noopener">Strava ↗</a></div>`:"")+
+        `</div>`;
+    }).join("")+(list.length>7?`<button type="button" class="lc-more" id="mlMore">${mlAll?"Show fewer":"Show all "+list.length+" runs"}</button>`:"");
+    const mb=$("mlMore"); if(mb) mb.onclick=()=>{ mlAll=!mlAll; renderMyLog(); };
+  }
+  function openLogFor(dateIso){
+    const d=parseISO(dateIso), mi=MONDAYS.findIndex(m=>iso(m)===iso(mondayOf(d)));
+    if(mi<0) return;
+    wi=mi; render();
+    const dc=$("days"); if(dc) dc.scrollIntoView({block:"start"});
+    logModal((d.getDay()+6)%7);
+  }
+  $("mlList").addEventListener("click",e=>{ if(e.target.closest("a")) return; const it=e.target.closest(".ml-item"); if(it) openLogFor(it.dataset.date); });
+  $("mlList").addEventListener("keydown",e=>{ if(e.key!=="Enter"&&e.key!==" ") return; const it=e.target.closest(".ml-item"); if(it){ e.preventDefault(); openLogFor(it.dataset.date); } });
+
   function renderAcct(){
     $("acct").innerHTML = SESS ? `Signed in as <b>${esc(SESS.name)}</b><button id="signOut">Sign out</button><span class="sync" id="syncMsg"></span>` : "";
     const so=$("signOut"); if(so) so.onclick=signOut;
