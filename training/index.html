@@ -417,8 +417,8 @@
 
   // ---------- workout pieces ----------
   const E={rec:"Effort 2–3 (never over 3)",aer:"Effort 3–4",longProg:"Effort 4 → 7 by the last 10 min",tempo:"Effort 7–8",prog:"Effort 2–3 → 7–8",rp:"Race-pace work",cap:"98% — hard, not all-out",race:"Race day",off:"Rest",act:"Optional · effort 2–3"};
-  const HILLS="+ hill striders after: 6–8 × ~20 sec up a gentle (4–5%) hill at mile-race effort, walk/jog down";
-  const STRIDES=()=>"+ 6–10 striders: 70–100 m at mile race pace"+(P?` (~${fmt(P.mile.ppm*100)} per 100 m)`:"")+", full recovery";
+  const HILLS="Hill strides after your run. Do 6–8 × ~20 sec up a gentle (4–5%) hill at mile-race effort, walk/jog down";
+  const STRIDES=()=>"Strides after your run. Do 6–10 × 70–100 m at mile race pace"+(P?` (~${fmt(P.mile.ppm*100)} per 100 m)`:"")+", full recovery between each";
   const WUCD=" Warm up and cool down 10–15 min each.";
 
   // ---------- races ----------
@@ -661,7 +661,7 @@
     }
     if(ds.some(x=>x&&x.phase==="base")){
       if(wInfo) why.push(wInfo.note);
-      why.push("The week has one mid-week workout (Wed), a recovery day (Thu), strides (Mon), hill striders the day before the long run (Fri), and a long run (Sat, about 20% of the week).");
+      why.push("The week has one mid-week workout (Wed), a recovery day (Thu), strides (Mon), hill strides the day before the long run (Fri), and a long run (Sat, about 20% of the week).");
       if(S.tage!=="adv") why.push("Tempo runs come in once you have 3+ years of training. Until then, progression runs and fartleks do the job.");
       why.push(S.tage==="adv"?"With 3+ years of training you can build up to 15% a week. Everyone else stays at 10%.":"Volume goes up no more than 10% a week.");
       why.push(m>=D(2027,2,15) ? "Track season: once track practice starts, follow Coach Brandon's track workouts. Use this plan on days Coach Brandon doesn't give you one, and keep logging your runs here." : "Coach Brandon will tell you when track workouts start. Until then, it's all about building the engine.");
