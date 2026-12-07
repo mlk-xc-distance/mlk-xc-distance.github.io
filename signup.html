@@ -313,6 +313,12 @@ const HOSTS = [
     logo: "https://images.squarespace-cdn.com/content/v1/560ef21be4b022e4eba88bc2/1527997523174-LE7AEPMS6S3NT68JPA8R/shakti_power_yoga_MAIN.png?format=300w",
     free: true, note: "This class is <b>FREE</b> for MLK XC athletes, courtesy of Shakti Power Yoga." }
 ];
+// RSVP deadlines for invitations (closes at 11:59 PM that day, Central time).
+const RSVP_BY = [
+  { match: /yoga for runners/i, date: "2027-01-05" }
+];
+const rsvpBy = sh => { const r = RSVP_BY.find(x => x.match.test(sh.title)); return r ? r.date : null; };
+const fmtDeadline = d => parseD(d).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 const hostFor = sh => HOSTS.find(h => h.match.test((sh.location || "") + " " + sh.title));
 // A sign-up with exactly one slot is shown as an invitation (RSVP) instead of a slot list.
 const isInvite = sheetId => DATA.slots.filter(s => s.sheetId === sheetId).length === 1;
@@ -395,17 +401,20 @@ function renderInvite(sh, sl, myIds) {
   const imGoing = sus.some(s => myIds.has(s.id));
   const where = sh.location ? sh.location.split(",") : [];
   const host = hostFor(sh);
+  const by = rsvpBy(sh), closed = by && isPast(by);
   return `<section class="card invite" id="sheet-${esc(sh.id)}">
     <div class="inv-top"><div class="inv-eyebrow">You're invited</div><h2>${esc(sh.title)}</h2>${host && host.free ? `<span class="inv-free">FREE</span>` : ""}</div>
     <div class="inv-body">
       ${host ? `<div class="inv-host"><a href="${host.url}" target="_blank" rel="noopener"><img src="${host.logo}" alt="${esc(host.name)} logo" onerror="this.parentNode.style.display='none'"></a><div class="h-txt">Hosted by <b>${esc(host.name)}</b>${host.note ? `<br>${host.note}` : ""}</div></div>` : ""}
       <div class="inv-facts">
         <div class="inv-fact"><span class="ic">📅</span><span><b>${esc(fmtDate(sh.date))}</b>${sl.time ? ` · ${esc(sl.time)}` : ""}<a href="${calUrl(sh, sl)}" target="_blank" rel="noopener">Add to calendar</a></span></div>
+        ${by ? `<div class="inv-fact"><span class="ic">⏰</span><span><b>RSVP by ${esc(fmtDeadline(by))}</b>${closed ? " · closed" : ""}</span></div>` : ""}
         ${sh.location ? `<div class="inv-fact"><span class="ic">📍</span><span><b>${esc(where[0])}</b>${where.length > 1 ? `<br>${esc(where.slice(1).join(",").trim())}` : ""}<a href="${mapUrl(sh.location)}" target="_blank" rel="noopener">Map</a></span></div>` : ""}
       </div>
       ${sh.description ? `<p class="desc">${esc(sh.description)}</p>` : ""}
       <div class="inv-rsvp">
         ${imGoing ? `<button class="btn going" disabled>✓ You're going</button>`
+          : closed ? `<button class="btn" disabled>RSVPs closed</button>`
           : `<button class="btn" data-signup="${esc(sl.id)}" ${left <= 0 ? "disabled" : ""}>${left <= 0 ? "Full" : esc(sl.label || "I'm going")}</button>`}
         <div class="inv-count"><b>${going}</b> going${sl.qty < 100 ? ` · ${Math.max(0, left)} spot${left === 1 ? "" : "s"} left` : ""}</div>
       </div>
@@ -468,6 +477,7 @@ function openRsvp(sh, sl, last) {
   showModal(`<h3>RSVP: ${esc(sh.title)}</h3>
     <p class="sub">${esc(fmtDate(sh.date))}${sl.time ? " · " + esc(sl.time) : ""}${sh.location ? "<br>" + esc(sh.location.split(",")[0]) : ""}</p>
     ${hostFor(sh) && hostFor(sh).free ? `<p class="sub" style="color:#1E8A4C;font-weight:600;margin-top:-6px">Free. Nothing to pay.</p>` : ""}
+    ${rsvpBy(sh) ? `<p class="sub" style="margin-top:-6px">Please RSVP by ${esc(fmtDeadline(rsvpBy(sh)))}.</p>` : ""}
     <form id="suForm">
       <label class="f" for="fName">Your name</label><input class="i" id="fName" autocomplete="name" value="${esc(last.name || "")}" required>
       <label class="f" for="fEmail">Email <small>(for your confirmation and reminder; not shown publicly)</small></label>
