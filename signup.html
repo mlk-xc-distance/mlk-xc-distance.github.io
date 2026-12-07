@@ -457,7 +457,7 @@ function openSignup(slotId) {
       <label class="f" for="fEmail">Email <small>(for your confirmation and reminder; not shown publicly)</small></label>
       <input class="i" id="fEmail" type="email" autocomplete="email" value="${esc(last.email || "")}" required>
       <div class="row2">
-        <div><label class="f" for="fPhone">Phone <small>(optional, coaches only)</small></label><input class="i" id="fPhone" type="tel" autocomplete="tel" value="${esc(last.phone || "")}"></div>
+        <div><label class="f" for="fPhone">Phone <small>(optional, only Coach Lonnie sees it)</small></label><input class="i" id="fPhone" type="tel" autocomplete="tel" value="${esc(last.phone || "")}"></div>
         ${left > 1 ? `<div><label class="f" for="fQty">How many?</label><select class="i" id="fQty">${Array.from({ length: left }, (_, i) => `<option>${i + 1}</option>`).join("")}</select></div>` : ""}
       </div>
       ${isHelperSlot(sl.label)
@@ -497,7 +497,7 @@ function openRsvp(sh, sl, last) {
       <label class="f" for="fEmail">Email <small>(for your confirmation and reminder; not shown publicly)</small></label>
       <input class="i" id="fEmail" type="email" autocomplete="email" value="${esc(last.email || "")}" required>
       ${asksMat(sh) ? `<label class="mat-check"><input type="checkbox" id="fMat"> <span><b>I need to borrow a team yoga mat</b><br><small>Otherwise, please bring a clean yoga mat of your own.</small></span></label>` : ""}
-      <label class="f" for="fNote">Anything the coaches should know? <small>(optional)</small></label><input class="i" id="fNote" maxlength="160">
+      <label class="f" for="fNote">Anything Coach Lonnie should know? <small>(optional)</small></label><input class="i" id="fNote" maxlength="160">
       <div class="err" id="fErr"></div>
       <div class="actions"><button type="button" class="btn ghost" onclick="closeModal()">Back</button><button class="btn" id="fGo">I'm going</button></div>
     </form>`);
