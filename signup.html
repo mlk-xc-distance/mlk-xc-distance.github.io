@@ -119,6 +119,9 @@
   .inv-names span{background:var(--stone);border-radius:999px;padding:3px 10px;font-size:14px}
   .inv-names span.me{background:var(--clay-soft);font-weight:600}
   .cal-link{font-size:14px;color:var(--clay)}
+  .filled-h{border-top:1px solid var(--line);padding:12px 0 0;font-size:13px;font-weight:600;color:#1E8A4C;text-transform:uppercase;letter-spacing:.05em}
+  .slot.is-full{opacity:.7}
+  .filled-h + .slot{border-top:0}
   .btn.going:disabled{background:#1E8A4C;color:#fff;cursor:default;opacity:1}
   .inv-host{display:flex;align-items:center;gap:14px;background:#FBF6EC;border:1px solid #EADFC8;border-radius:12px;padding:10px 14px;margin:0 0 14px}
   .inv-host img{width:64px;height:64px;border-radius:8px;object-fit:cover;flex:none;background:#eee}
@@ -368,14 +371,18 @@ function render() {
   $("list").innerHTML = sheets.map(sh => {
     const slots = DATA.slots.filter(s => s.sheetId === sh.id).sort((a, b) => a.order - b.order);
     if (slots.length === 1) return renderInvite(sh, slots[0], myIds);
+    // Full slots drop to the bottom; both groups keep the coach's order.
+    const isFull = sl => DATA.signups.filter(x => x.slotId === sl.id).reduce((n, x) => n + +x.qty, 0) >= sl.qty;
+    slots.sort((a, b) => (isFull(a) - isFull(b)) || (a.order - b.order));
+    const firstFull = slots.findIndex(isFull);
     return `<section class="card" id="sheet-${esc(sh.id)}">
       <h2>${esc(sh.title)}</h2>
       <div class="meta"><span><b>${esc(fmtDate(sh.date))}</b></span>${sh.location ? `<span>📍 ${esc(sh.location)} <a href="${mapUrl(sh.location)}" target="_blank" rel="noopener" style="color:var(--clay);font-size:14px">Map</a></span>` : ""}</div>
       ${sh.description ? `<p class="desc">${esc(sh.description)}</p>` : ""}
-      ${slots.map(sl => {
+      ${slots.map((sl, si) => {
         const sus = DATA.signups.filter(s => s.slotId === sl.id);
         const taken = sus.reduce((n, s) => n + +s.qty, 0), left = sl.qty - taken, pct = Math.min(100, taken / sl.qty * 100);
-        return `<div class="slot">
+        return `${si === firstFull && firstFull > 0 ? `<div class="filled-h">Filled ✓</div>` : ""}<div class="slot${left <= 0 ? " is-full" : ""}">
           <div>
             <div class="slot-label">${esc(sl.label)}${sl.time ? `<span class="slot-time">${esc(sl.time)}</span>` : ""}</div>
             <div class="bar${left <= 0 ? " full" : ""}"><i style="width:${pct}%"></i></div>
