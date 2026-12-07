@@ -709,7 +709,16 @@ load().then(() => {
     const words = find.split(",").map(w => w.trim()).filter(Boolean);
     const sh = DATA.sheets.slice().sort((a, b) => a.date.localeCompare(b.date)).find(s => words.some(w => s.title.toLowerCase().includes(w)));
     const el = sh && document.getElementById("sheet-" + sh.id);
-    if (el) { el.style.outline = "3px solid var(--clay)"; el.scrollIntoView({ block: "start" }); window.scrollBy(0, -80); }
+    if (el) {
+      el.style.outline = "3px solid var(--clay)";
+      // Jump (not smooth-scroll) so the card lands just below the sticky header; repeat once fonts finish loading.
+      const jump = () => {
+        const hdr = document.querySelector("header.site"), off = (hdr && getComputedStyle(hdr).position === "sticky" ? hdr.offsetHeight : 0) + 12;
+        window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - off, behavior: "instant" });
+      };
+      requestAnimationFrame(jump);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(jump));
+    }
   }
 });
 </script>
