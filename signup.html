@@ -99,6 +99,32 @@
   .slot-edit.dragging .grip{cursor:grabbing}
   .tbl-wrap{overflow-x:auto}
   .coach-link{text-align:center;margin-top:24px}
+  /* invitation-style (RSVP) events: a sign-up with exactly one slot */
+  .card.invite{padding:0;overflow:hidden;border:0;box-shadow:0 2px 10px rgba(20,34,94,.10)}
+  .inv-top{background:linear-gradient(135deg,var(--pine) 0%,#2443c9 100%);color:#fff;padding:22px 20px 18px}
+  .inv-eyebrow{font-family:'Oswald',sans-serif;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--clay-soft)}
+  .inv-top h2{color:#fff;font-size:30px;margin-top:4px}
+  .inv-body{padding:16px 20px 18px}
+  .inv-facts{display:grid;gap:8px;margin:0 0 14px;font-size:16px}
+  .inv-fact{display:flex;gap:10px;align-items:flex-start}
+  .inv-fact .ic{width:22px;text-align:center;flex:none}
+  .inv-fact b{color:var(--pine)}
+  .inv-fact a{color:var(--clay);font-size:14px;margin-left:6px;white-space:nowrap}
+  .inv-rsvp{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
+  .inv-rsvp .btn{font-size:17px;padding:12px 24px}
+  .inv-rsvp .btn.going{background:#1E8A4C}
+  .inv-count{font-size:15px;color:var(--slate)}
+  .inv-count b{color:var(--pine);font-size:20px}
+  .inv-names{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  .inv-names span{background:var(--stone);border-radius:999px;padding:3px 10px;font-size:14px}
+  .inv-names span.me{background:var(--clay-soft);font-weight:600}
+  .cal-link{font-size:14px;color:var(--clay)}
+  .btn.going:disabled{background:#1E8A4C;color:#fff;cursor:default;opacity:1}
+  .inv-host{display:flex;align-items:center;gap:14px;background:#FBF6EC;border:1px solid #EADFC8;border-radius:12px;padding:10px 14px;margin:0 0 14px}
+  .inv-host img{width:64px;height:64px;border-radius:8px;object-fit:cover;flex:none;background:#eee}
+  .inv-host .h-txt{font-size:15px;line-height:1.35}
+  .inv-host .h-txt b{color:#6B2A14}
+  .inv-free{display:inline-block;background:#1E8A4C;color:#fff;font-family:'Oswald',sans-serif;font-weight:600;letter-spacing:.08em;font-size:14px;border-radius:6px;padding:3px 10px;margin-top:8px}
   @media (max-width:600px){
     .slot{grid-template-columns:1fr}
     .slot .btn{justify-self:start}
@@ -281,6 +307,32 @@ function reminderText(s) {
   return (d === 0 ? "Same day" : d === 1 ? "1 day before" : d + " days before") + " at " + hourLabel(s.remindHour);
 }
 const mine = () => lsGet(MINE_KEY, []);
+// Partner hosts: when an invitation's location or title mentions a host, show their logo and note.
+const HOSTS = [
+  { match: /shakti/i, name: "Shakti Power Yoga", url: "https://www.shaktiyoganashville.com",
+    logo: "https://images.squarespace-cdn.com/content/v1/560ef21be4b022e4eba88bc2/1527997523174-LE7AEPMS6S3NT68JPA8R/shakti_power_yoga_MAIN.png?format=300w",
+    free: true, note: "This class is <b>FREE</b> for MLK XC athletes, courtesy of Shakti Power Yoga." }
+];
+const hostFor = sh => HOSTS.find(h => h.match.test((sh.location || "") + " " + sh.title));
+// A sign-up with exactly one slot is shown as an invitation (RSVP) instead of a slot list.
+const isInvite = sheetId => DATA.slots.filter(s => s.sheetId === sheetId).length === 1;
+const mapUrl = loc => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(loc);
+// Google Calendar link; time like "11:00 AM" or "11am" (1 hour long). Without a time it's an all-day event.
+function calUrl(sh, sl) {
+  const d = sh.date.replace(/-/g, ""), m = String(sl.time || "").match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i);
+  let dates;
+  if (m) {
+    let h = +m[1] % 12 + (/pm/i.test(m[3]) ? 12 : 0); const mi = m[2] || "00";
+    const p2 = n => String(n).padStart(2, "0");
+    dates = `${d}T${p2(h)}${mi}00/${d}T${p2((h + 1) % 24)}${mi}00`;
+  } else {
+    const n = parseD(sh.date); n.setDate(n.getDate() + 1);
+    dates = `${d}/${n.getFullYear()}${String(n.getMonth() + 1).padStart(2, "0")}${String(n.getDate()).padStart(2, "0")}`;
+  }
+  return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent("MLK XC: " + sh.title) +
+    "&dates=" + dates + "&ctz=America/Chicago&location=" + encodeURIComponent(sh.location || "") +
+    "&details=" + encodeURIComponent((sh.description || "") + "\n\nSign-up page: " + location.origin + location.pathname);
+}
 // Helper/volunteer slots (setup, cleanup, etc.) get an optional note; every other slot asks what they're bringing.
 const isHelperSlot = label => /set ?up|clean|help|volunteer|marshal|chute|timer|check-?in|chaperone|driver|shift|crew/i.test(label);
 function showModal(html, wide) { $("modalBody").className = "sheet" + (wide ? " wide" : ""); $("modalBody").innerHTML = html; $("modal").classList.add("show"); const f = $("modalBody").querySelector("input,select,textarea,button"); if (f) f.focus(); }
@@ -313,9 +365,10 @@ function render() {
   if (!sheets.length) { $("list").innerHTML = '<div class="empty">No open sign-ups right now. Check back soon!</div>'; return; }
   $("list").innerHTML = sheets.map(sh => {
     const slots = DATA.slots.filter(s => s.sheetId === sh.id).sort((a, b) => a.order - b.order);
+    if (slots.length === 1) return renderInvite(sh, slots[0], myIds);
     return `<section class="card" id="sheet-${esc(sh.id)}">
       <h2>${esc(sh.title)}</h2>
-      <div class="meta"><span><b>${esc(fmtDate(sh.date))}</b></span>${sh.location ? `<span>📍 ${esc(sh.location)}</span>` : ""}</div>
+      <div class="meta"><span><b>${esc(fmtDate(sh.date))}</b></span>${sh.location ? `<span>📍 ${esc(sh.location)} <a href="${mapUrl(sh.location)}" target="_blank" rel="noopener" style="color:var(--clay);font-size:14px">Map</a></span>` : ""}</div>
       ${sh.description ? `<p class="desc">${esc(sh.description)}</p>` : ""}
       ${slots.map(sl => {
         const sus = DATA.signups.filter(s => s.slotId === sl.id);
@@ -336,6 +389,31 @@ function render() {
   }).join("");
 }
 
+function renderInvite(sh, sl, myIds) {
+  const sus = DATA.signups.filter(s => s.slotId === sl.id);
+  const going = sus.reduce((n, s) => n + +s.qty, 0), left = sl.qty - going;
+  const imGoing = sus.some(s => myIds.has(s.id));
+  const where = sh.location ? sh.location.split(",") : [];
+  const host = hostFor(sh);
+  return `<section class="card invite" id="sheet-${esc(sh.id)}">
+    <div class="inv-top"><div class="inv-eyebrow">You're invited</div><h2>${esc(sh.title)}</h2>${host && host.free ? `<span class="inv-free">FREE</span>` : ""}</div>
+    <div class="inv-body">
+      ${host ? `<div class="inv-host"><a href="${host.url}" target="_blank" rel="noopener"><img src="${host.logo}" alt="${esc(host.name)} logo" onerror="this.parentNode.style.display='none'"></a><div class="h-txt">Hosted by <b>${esc(host.name)}</b>${host.note ? `<br>${host.note}` : ""}</div></div>` : ""}
+      <div class="inv-facts">
+        <div class="inv-fact"><span class="ic">📅</span><span><b>${esc(fmtDate(sh.date))}</b>${sl.time ? ` · ${esc(sl.time)}` : ""}<a href="${calUrl(sh, sl)}" target="_blank" rel="noopener">Add to calendar</a></span></div>
+        ${sh.location ? `<div class="inv-fact"><span class="ic">📍</span><span><b>${esc(where[0])}</b>${where.length > 1 ? `<br>${esc(where.slice(1).join(",").trim())}` : ""}<a href="${mapUrl(sh.location)}" target="_blank" rel="noopener">Map</a></span></div>` : ""}
+      </div>
+      ${sh.description ? `<p class="desc">${esc(sh.description)}</p>` : ""}
+      <div class="inv-rsvp">
+        ${imGoing ? `<button class="btn going" disabled>✓ You're going</button>`
+          : `<button class="btn" data-signup="${esc(sl.id)}" ${left <= 0 ? "disabled" : ""}>${left <= 0 ? "Full" : esc(sl.label || "I'm going")}</button>`}
+        <div class="inv-count"><b>${going}</b> going${sl.qty < 100 ? ` · ${Math.max(0, left)} spot${left === 1 ? "" : "s"} left` : ""}</div>
+      </div>
+      ${sus.length ? `<div class="inv-names">${sus.map(s => `<span class="${myIds.has(s.id) ? "me" : ""}">${esc(s.name)}</span>`).join("")}</div>` : ""}
+    </div>
+  </section>`;
+}
+
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-signup],[data-cancel]");
   if (!t) return;
@@ -348,6 +426,7 @@ function openSignup(slotId) {
   const sus = DATA.signups.filter(s => s.slotId === sl.id);
   const taken = sus.reduce((n, s) => n + +s.qty, 0), left = sl.qty - taken;
   const last = lsGet("mlkxc-signups-contact", {});
+  if (isInvite(sh.id)) return openRsvp(sh, sl, last);
   showModal(`<h3>${esc(sl.label)}</h3>
     <p class="sub">${esc(sh.title)} · ${esc(fmtShort(sh.date))}${sl.time ? " · " + esc(sl.time) : ""}</p>
     <form id="suForm">
@@ -382,6 +461,37 @@ function openSignup(slotId) {
         <div class="actions" style="justify-content:center"><button class="btn" onclick="closeModal()">Done</button></div></div>`);
       load();
     }).catch(err => { $("fErr").textContent = err.message || "Couldn't save. Try again."; $("fGo").disabled = false; $("fGo").textContent = "Sign me up"; });
+  };
+}
+
+function openRsvp(sh, sl, last) {
+  showModal(`<h3>RSVP: ${esc(sh.title)}</h3>
+    <p class="sub">${esc(fmtDate(sh.date))}${sl.time ? " · " + esc(sl.time) : ""}${sh.location ? "<br>" + esc(sh.location.split(",")[0]) : ""}</p>
+    ${hostFor(sh) && hostFor(sh).free ? `<p class="sub" style="color:#1E8A4C;font-weight:600;margin-top:-6px">Free. Nothing to pay.</p>` : ""}
+    <form id="suForm">
+      <label class="f" for="fName">Your name</label><input class="i" id="fName" autocomplete="name" value="${esc(last.name || "")}" required>
+      <label class="f" for="fEmail">Email <small>(for your confirmation and reminder; not shown publicly)</small></label>
+      <input class="i" id="fEmail" type="email" autocomplete="email" value="${esc(last.email || "")}" required>
+      <label class="f" for="fNote">Anything the coaches should know? <small>(optional)</small></label><input class="i" id="fNote" maxlength="200">
+      <div class="err" id="fErr"></div>
+      <div class="actions"><button type="button" class="btn ghost" onclick="closeModal()">Back</button><button class="btn" id="fGo">I'm going</button></div>
+    </form>`);
+  $("suForm").onsubmit = ev => {
+    ev.preventDefault();
+    const req = { action: "signup", slotId: sl.id, name: $("fName").value, email: $("fEmail").value, phone: "", qty: 1, comment: $("fNote").value };
+    $("fGo").disabled = true; $("fGo").textContent = "Saving…"; $("fErr").textContent = "";
+    api(req).then(r => {
+      if (!r.ok) throw new Error(r.error);
+      lsSet("mlkxc-signups-contact", Object.assign(lsGet("mlkxc-signups-contact", {}), { name: req.name, email: req.email }));
+      lsSet(MINE_KEY, mine().concat({ id: r.id, token: r.token, label: "Going", title: sh.title, date: sh.date, qty: 1 }));
+      showModal(`<div class="ok-big"><div class="check">✓</div><h3>You're going!</h3>
+        <p class="sub">${esc(sh.title)} · ${esc(fmtShort(sh.date))}${sl.time ? " · " + esc(sl.time) : ""}</p>
+        <p>${API_URL ? "A confirmation is on its way to <b>" + esc(req.email) + "</b>." : "Practice mode: no emails are sent."}
+        ${sh.remindHour !== "" && sh.remindHour != null ? "You'll get a reminder " + esc(reminderText(sh).toLowerCase()) + "." : ""}</p>
+        <p><a class="cal-link" href="${calUrl(sh, sl)}" target="_blank" rel="noopener">📅 Add it to your calendar</a></p>
+        <div class="actions" style="justify-content:center"><button class="btn" onclick="closeModal()">Done</button></div></div>`);
+      load();
+    }).catch(err => { $("fErr").textContent = err.message || "Couldn't save. Try again."; $("fGo").disabled = false; $("fGo").textContent = "I'm going"; });
   };
 }
 
@@ -512,6 +622,7 @@ function editSheet(id) {
       </div>
       <label class="f" for="eStatus">Status</label><select class="i" id="eStatus"><option value="open">Open (shown on the page)</option><option value="closed">Closed (hidden, no new sign-ups)</option></select>
       <label class="f">Slots <small>(what you need, optional time, how many people/items)</small></label>
+      <p class="sub" style="margin:0 0 8px;font-size:13px">Tip: use just <b>one</b> slot (e.g. "I'm going", time "11:00 AM", how many = spots available, or 999 for no limit) to make it an invitation with an RSVP button.</p>
       <div id="slotRows">${slotRows()}</div>
       <button type="button" class="btn ghost small" id="addSlot">+ Add slot</button>
       <div class="err" id="eErr"></div>
