@@ -119,6 +119,10 @@
   .inv-names span{background:var(--stone);border-radius:999px;padding:3px 10px;font-size:14px}
   .inv-names span.me{background:var(--clay-soft);font-weight:600}
   .cal-link{font-size:14px;color:var(--clay)}
+  .mat-check{display:flex;gap:10px;align-items:flex-start;margin:14px 0 2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--stone);cursor:pointer;font-size:15px}
+  .mat-check input{width:20px;height:20px;margin-top:2px;flex:none}
+  .mat-check small{color:var(--slate)}
+  .mat-count{background:#E8F5EC;color:#1E6B3E;border-radius:6px;padding:0 8px}
   .filled-h{border-top:1px solid var(--line);padding:12px 0 0;font-size:13px;font-weight:600;color:#1E8A4C;text-transform:uppercase;letter-spacing:.05em}
   .slot.is-full{opacity:.7}
   .filled-h + .slot{border-top:0}
@@ -216,7 +220,7 @@ function demoSeed() {
   return {
     sheets: [
       { id: "py", title: "Yoga for Runners", date: "2027-01-09", location: "Shakti Power Yoga, 65 Music Square E, Nashville, TN 37203",
-        description: "A yoga class built for distance runners: mobility, hips and recovery. It's FREE for MLK XC athletes, courtesy of Shakti Power Yoga. Shakti has supported our team for the last few years and provided most of the yoga mats we use at practice, so come out and say thanks! Wear comfortable clothes you can move in and bring water.",
+        description: "A yoga class built for distance runners: mobility, hips and recovery. It's FREE for MLK XC athletes, courtesy of Shakti Power Yoga. Shakti has supported our team for the last few years and provided most of the yoga mats we use at practice, so come out and say thanks! Wear comfortable clothes you can move in, and bring water and a clean yoga mat. If you need to borrow a mat, check the box when you RSVP and we'll have a clean team mat ready for you.",
         remindDays: "1", remindHour: "18", status: "open" },
       { id: "pp", title: "End of Season/Christmas Party (sample)", date: "2026-12-16", location: "MLK (location inside TBD)",
         description: "Sample of the potluck sign-up, so you can see how it looks next to the yoga invitation.", remindDays: "1", remindHour: "18", status: "open" }
@@ -229,7 +233,7 @@ function demoSeed() {
     ],
     signups: [
       { id: "s1", sheetId: "py", slotId: "py1", name: "Ava Jones", email: "ava@example.com", phone: "", qty: 1, comment: "", token: "t", status: "active", reminderSent: "" },
-      { id: "s2", sheetId: "py", slotId: "py1", name: "Eli Brown", email: "eli@example.com", phone: "", qty: 1, comment: "", token: "t", status: "active", reminderSent: "" },
+      { id: "s2", sheetId: "py", slotId: "py1", name: "Eli Brown", email: "eli@example.com", phone: "", qty: 1, comment: "Needs a team mat", token: "t", status: "active", reminderSent: "" },
       { id: "s3", sheetId: "py", slotId: "py1", name: "Maya Green", email: "maya@example.com", phone: "", qty: 1, comment: "", token: "t", status: "active", reminderSent: "" },
       { id: "s4", sheetId: "pp", slotId: "pp1", name: "Dana Whitfield", email: "d@example.com", phone: "", qty: 1, comment: "Pigs in a blanket", token: "t", status: "active", reminderSent: "" },
       { id: "s5", sheetId: "pp", slotId: "pp2", name: "Jen Ortiz", email: "j@example.com", phone: "", qty: 1, comment: "Sugar cookies", token: "t", status: "active", reminderSent: "" }
@@ -316,6 +320,11 @@ const HOSTS = [
 const RSVP_BY = [
   { match: /yoga for runners/i, date: "2027-01-05" }
 ];
+// Invitations that ask athletes to bring a yoga mat, with a "borrow a team mat" checkbox on the RSVP form.
+const MAT_EVENTS = [ /yoga/i ];
+const asksMat = sh => MAT_EVENTS.some(r => r.test(sh.title));
+const MAT_TAG = "Needs a team mat";
+const needsMat = su => String(su.comment || "").startsWith(MAT_TAG);
 const rsvpBy = sh => { const r = RSVP_BY.find(x => x.match.test(sh.title)); return r ? r.date : null; };
 const fmtDeadline = d => parseD(d).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 const hostFor = sh => HOSTS.find(h => h.match.test((sh.location || "") + " " + sh.title));
@@ -412,6 +421,7 @@ function renderInvite(sh, sl, myIds) {
       <div class="inv-facts">
         <div class="inv-fact"><span class="ic">📅</span><span><b>${esc(fmtDate(sh.date))}</b>${sl.time ? ` · ${esc(sl.time)}` : ""}<a href="${calUrl(sh, sl)}" target="_blank" rel="noopener">Add to calendar</a></span></div>
         ${by ? `<div class="inv-fact"><span class="ic">⏰</span><span><b>RSVP by ${esc(fmtDeadline(by))}</b>${closed ? " · closed" : ""}</span></div>` : ""}
+        ${asksMat(sh) ? `<div class="inv-fact"><span class="ic">🧘</span><span><b>Bring a clean yoga mat.</b> Don't have one? Check the box when you RSVP and we'll have a clean team mat for you.</span></div>` : ""}
         ${sh.location ? `<div class="inv-fact"><span class="ic">📍</span><span><b>${esc(where[0])}</b>${where.length > 1 ? `<br>${esc(where.slice(1).join(",").trim())}` : ""}<a href="${mapUrl(sh.location)}" target="_blank" rel="noopener">Map</a></span></div>` : ""}
       </div>
       ${sh.description ? `<p class="desc">${esc(sh.description)}</p>` : ""}
@@ -485,13 +495,16 @@ function openRsvp(sh, sl, last) {
       <label class="f" for="fName">Your name</label><input class="i" id="fName" autocomplete="name" value="${esc(last.name || "")}" required>
       <label class="f" for="fEmail">Email <small>(for your confirmation and reminder; not shown publicly)</small></label>
       <input class="i" id="fEmail" type="email" autocomplete="email" value="${esc(last.email || "")}" required>
-      <label class="f" for="fNote">Anything the coaches should know? <small>(optional)</small></label><input class="i" id="fNote" maxlength="200">
+      ${asksMat(sh) ? `<label class="mat-check"><input type="checkbox" id="fMat"> <span><b>I need to borrow a team yoga mat</b><br><small>Otherwise, please bring a clean yoga mat of your own.</small></span></label>` : ""}
+      <label class="f" for="fNote">Anything the coaches should know? <small>(optional)</small></label><input class="i" id="fNote" maxlength="160">
       <div class="err" id="fErr"></div>
       <div class="actions"><button type="button" class="btn ghost" onclick="closeModal()">Back</button><button class="btn" id="fGo">I'm going</button></div>
     </form>`);
   $("suForm").onsubmit = ev => {
     ev.preventDefault();
-    const req = { action: "signup", slotId: sl.id, name: $("fName").value, email: $("fEmail").value, phone: "", qty: 1, comment: $("fNote").value };
+    const note = $("fNote").value.trim(), mat = $("fMat") && $("fMat").checked;
+    const req = { action: "signup", slotId: sl.id, name: $("fName").value, email: $("fEmail").value, phone: "", qty: 1,
+                  comment: mat ? MAT_TAG + (note ? " · " + note : "") : note };
     $("fGo").disabled = true; $("fGo").textContent = "Saving…"; $("fErr").textContent = "";
     api(req).then(r => {
       if (!r.ok) throw new Error(r.error);
@@ -501,6 +514,7 @@ function openRsvp(sh, sl, last) {
         <p class="sub">${esc(sh.title)} · ${esc(fmtShort(sh.date))}${sl.time ? " · " + esc(sl.time) : ""}</p>
         <p>${!PREVIEW ? "A confirmation is on its way to <b>" + esc(req.email) + "</b>." : "Practice mode: no emails are sent."}
         ${sh.remindHour !== "" && sh.remindHour != null ? "You'll get a reminder " + esc(reminderText(sh).toLowerCase()) + "." : ""}</p>
+        ${asksMat(sh) ? `<p>${req.comment.startsWith(MAT_TAG) ? "We'll have a clean team mat ready for you." : "Don't forget to bring a clean yoga mat!"}</p>` : ""}
         <p><a class="cal-link" href="${calUrl(sh, sl)}" target="_blank" rel="noopener">📅 Add it to your calendar</a></p>
         <div class="actions" style="justify-content:center"><button class="btn" onclick="closeModal()">Done</button></div></div>`);
       load();
@@ -558,7 +572,7 @@ function renderCoach() {
       const emails = [...new Set(sus.map(s => s.email))].join(", ");
       return `<section class="card">
         <h2>${esc(sh.title)} <span class="tag ${status}">${status === "past" ? "Past" : status === "open" ? "Open" : "Closed"}</span></h2>
-        <div class="meta"><span><b>${esc(fmtDate(sh.date))}</b></span>${sh.location ? `<span>📍 ${esc(sh.location)}</span>` : ""}<span>🔔 ${esc(reminderText(sh))}</span><span>${sus.length} sign-up${sus.length === 1 ? "" : "s"}</span></div>
+        <div class="meta"><span><b>${esc(fmtDate(sh.date))}</b></span>${sh.location ? `<span>📍 ${esc(sh.location)}</span>` : ""}<span>🔔 ${esc(reminderText(sh))}</span><span>${sus.length} sign-up${sus.length === 1 ? "" : "s"}</span>${asksMat(sh) ? `<span class="mat-count">🧘 Team mats needed: <b>${sus.filter(needsMat).length}</b></span>` : ""}</div>
         <div class="tbl-wrap"><table class="su"><thead><tr><th>Slot</th><th>Name</th><th>Email</th><th>Phone</th><th>Qty</th><th>Note</th><th>Reminder</th><th></th></tr></thead><tbody>
         ${slots.map(sl => {
           const rows = sus.filter(s => s.slotId === sl.id);
