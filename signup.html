@@ -194,46 +194,42 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzdUQGu2hVzrttN1I6cCXYP
 
 /* ============ data layer ============ */
 const $ = id => document.getElementById(id);
-const MINE_KEY = "mlkxc-signups-mine", LOCAL_KEY = "mlkxc-signups-demo";
+// Add ?preview to the address to see the page with sample data (saved on this device only; the real sheet is untouched).
+const PREVIEW = new URLSearchParams(location.search).has("preview") || !API_URL;
+const MINE_KEY = PREVIEW ? "mlkxc-signups-mine-preview" : "mlkxc-signups-mine", LOCAL_KEY = "mlkxc-signups-preview-v2";
 const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 let DATA = { sheets: [], slots: [], signups: [] };
 let ADMIN = null, PIN = null;
 
 function api(req) {
-  if (!API_URL) return Promise.resolve().then(() => localApi(req));
+  if (PREVIEW) return Promise.resolve().then(() => localApi(req));
   if (req.action === "list") return fetch(API_URL + "?action=list").then(r => r.json());
   return fetch(API_URL, { method: "POST", body: JSON.stringify(req) }).then(r => r.json());
 }
 
 /* Practice-mode backend: same behavior as the Google Sheet version, stored on this device. */
 function demoSeed() {
-  const d = n => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
   return {
     sheets: [
-      { id: "s1", title: "Royals Invitational: Home Meet Volunteers", date: d(10), location: "Shelby Park, Nashville",
-        description: "We need parents and friends to help run our home meet. Please arrive 15 minutes before your shift and check in at the team tent.",
+      { id: "py", title: "Yoga for Runners", date: "2027-01-09", location: "Shakti Power Yoga, 65 Music Square E, Nashville, TN 37203",
+        description: "A yoga class built for distance runners: mobility, hips and recovery. This class is FREE for MLK XC athletes, courtesy of Shakti Power Yoga. Wear comfortable clothes you can move in and bring water.",
         remindDays: "1", remindHour: "18", status: "open" },
-      { id: "s2", title: "Team Pasta Dinner", date: d(5), location: "MLK Cafeteria",
-        description: "Pre-race pasta dinner for the whole team (about 40 athletes). Please label dishes with your name.",
-        remindDays: "1", remindHour: "12", status: "open" }
+      { id: "pp", title: "Sample Potluck", date: "2027-01-20", location: "MLK cafeteria",
+        description: "Sample sign-up with slots, so you can see how a potluck looks.", remindDays: "1", remindHour: "18", status: "open" }
     ],
     slots: [
-      { id: "a1", sheetId: "s1", label: "Course marshal", time: "8:00–10:00 AM", qty: 6, order: 0 },
-      { id: "a2", sheetId: "s1", label: "Finish chute", time: "8:30–11:00 AM", qty: 3, order: 1 },
-      { id: "a3", sheetId: "s1", label: "Water table", time: "8:00–11:00 AM", qty: 2, order: 2 },
-      { id: "a4", sheetId: "s1", label: "Setup crew", time: "6:45–8:00 AM", qty: 4, order: 3 },
-      { id: "b1", sheetId: "s2", label: "Pasta (feeds 10)", time: "", qty: 4, order: 0 },
-      { id: "b2", sheetId: "s2", label: "Salad (feeds 10)", time: "", qty: 3, order: 1 },
-      { id: "b3", sheetId: "s2", label: "Bread", time: "", qty: 3, order: 2 },
-      { id: "b4", sheetId: "s2", label: "Dessert", time: "", qty: 3, order: 3 },
-      { id: "b5", sheetId: "s2", label: "Drinks (cases of water)", time: "", qty: 4, order: 4 }
+      { id: "py1", sheetId: "py", label: "I'm going", time: "11:00 AM", qty: 999, order: 0 },
+      { id: "pp1", sheetId: "pp", label: "Savory Snack", time: "", qty: 6, order: 0 },
+      { id: "pp2", sheetId: "pp", label: "Sweet Treat/Dessert", time: "", qty: 6, order: 1 },
+      { id: "pp3", sheetId: "pp", label: "Set up helper", time: "After school", qty: 2, order: 2 }
     ],
     signups: [
-      { id: "x1", sheetId: "s1", slotId: "a1", name: "Dana Whitfield", email: "dana@example.com", phone: "", qty: 1, comment: "", token: "t", status: "active", reminderSent: "" },
-      { id: "x2", sheetId: "s1", slotId: "a3", name: "Marcus Lee", email: "marcus@example.com", phone: "", qty: 2, comment: "Bringing coolers", token: "t", status: "active", reminderSent: "" },
-      { id: "x3", sheetId: "s2", slotId: "b1", name: "Jen Ortiz", email: "jen@example.com", phone: "", qty: 2, comment: "Baked ziti", token: "t", status: "active", reminderSent: "" },
-      { id: "x4", sheetId: "s2", slotId: "b4", name: "Sam Patel", email: "sam@example.com", phone: "", qty: 1, comment: "Brownies", token: "t", status: "active", reminderSent: "" }
+      { id: "s1", sheetId: "py", slotId: "py1", name: "Ava Jones", email: "ava@example.com", phone: "", qty: 1, comment: "", token: "t", status: "active", reminderSent: "" },
+      { id: "s2", sheetId: "py", slotId: "py1", name: "Eli Brown", email: "eli@example.com", phone: "", qty: 1, comment: "", token: "t", status: "active", reminderSent: "" },
+      { id: "s3", sheetId: "py", slotId: "py1", name: "Maya Green", email: "maya@example.com", phone: "", qty: 1, comment: "", token: "t", status: "active", reminderSent: "" },
+      { id: "s4", sheetId: "pp", slotId: "pp1", name: "Dana Whitfield", email: "d@example.com", phone: "", qty: 1, comment: "Pigs in a blanket", token: "t", status: "active", reminderSent: "" },
+      { id: "s5", sheetId: "pp", slotId: "pp2", name: "Jen Ortiz", email: "j@example.com", phone: "", qty: 1, comment: "Sugar cookies", token: "t", status: "active", reminderSent: "" }
     ]
   };
 }
@@ -465,7 +461,7 @@ function openSignup(slotId) {
       lsSet(MINE_KEY, mine().concat({ id: r.id, token: r.token, label: sl.label, title: sh.title, date: sh.date, qty: req.qty }));
       showModal(`<div class="ok-big"><div class="check">✓</div><h3>You're signed up!</h3>
         <p class="sub">${esc(sl.label)}${req.qty > 1 ? " ×" + req.qty : ""} · ${esc(sh.title)} · ${esc(fmtShort(sh.date))}</p>
-        <p>${API_URL ? "A confirmation is on its way to <b>" + esc(req.email) + "</b>." : "Practice mode: no emails are sent."}
+        <p>${!PREVIEW ? "A confirmation is on its way to <b>" + esc(req.email) + "</b>." : "Practice mode: no emails are sent."}
         ${sh.remindHour !== "" && sh.remindHour != null ? "You'll get a reminder " + esc(reminderText(sh).toLowerCase()) + "." : ""}</p>
         <div class="actions" style="justify-content:center"><button class="btn" onclick="closeModal()">Done</button></div></div>`);
       load();
@@ -496,7 +492,7 @@ function openRsvp(sh, sl, last) {
       lsSet(MINE_KEY, mine().concat({ id: r.id, token: r.token, label: "Going", title: sh.title, date: sh.date, qty: 1 }));
       showModal(`<div class="ok-big"><div class="check">✓</div><h3>You're going!</h3>
         <p class="sub">${esc(sh.title)} · ${esc(fmtShort(sh.date))}${sl.time ? " · " + esc(sl.time) : ""}</p>
-        <p>${API_URL ? "A confirmation is on its way to <b>" + esc(req.email) + "</b>." : "Practice mode: no emails are sent."}
+        <p>${!PREVIEW ? "A confirmation is on its way to <b>" + esc(req.email) + "</b>." : "Practice mode: no emails are sent."}
         ${sh.remindHour !== "" && sh.remindHour != null ? "You'll get a reminder " + esc(reminderText(sh).toLowerCase()) + "." : ""}</p>
         <p><a class="cal-link" href="${calUrl(sh, sl)}" target="_blank" rel="noopener">📅 Add it to your calendar</a></p>
         <div class="actions" style="justify-content:center"><button class="btn" onclick="closeModal()">Done</button></div></div>`);
@@ -527,7 +523,7 @@ function confirmCancel(id, token) {
 /* ============ coach view ============ */
 $("coachBtn").onclick = () => {
   if (ADMIN) { exitCoach(); return; }
-  showModal(`<h3>Coach login</h3><p class="sub">Enter the coach PIN to manage sign-ups.${API_URL ? "" : " (Practice mode PIN: 2026)"}</p>
+  showModal(`<h3>Coach login</h3><p class="sub">Enter the coach PIN to manage sign-ups.${!PREVIEW ? "" : " (Preview PIN: 2026)"}</p>
     <form id="pinForm"><input class="i" id="pin" type="password" inputmode="numeric" autocomplete="off">
     <div class="err" id="pErr"></div>
     <div class="actions"><button type="button" class="btn ghost" onclick="closeModal()">Back</button><button class="btn">Log in</button></div></form>`);
@@ -696,7 +692,7 @@ function updateLights() {
 }
 
 /* ============ start ============ */
-if (!API_URL) { $("banner").textContent = "Practice mode: sign-ups are saved on this device only, and no emails are sent."; $("banner").classList.add("show"); }
+if (PREVIEW) { $("banner").textContent = "Preview mode: sample sign-ups only, saved on this device. Nothing here is real and no emails are sent."; $("banner").classList.add("show"); }
 load().then(() => {
   const p = new URLSearchParams(location.search);
   if (p.get("cancel")) confirmCancel(p.get("cancel"), p.get("t"));
