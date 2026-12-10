@@ -54,6 +54,8 @@
   .e.hurt{background:var(--red-bg); border-color:var(--red-bd)}
   .e.over{background:var(--yel-bg); border-color:var(--yel-bd)}
   .e.cant{background:var(--off)}
+  .e.xt{background:#e6f4f7; border-color:#a9d8e1}
+  .stat.x{background:#e6f4f7; color:#17707f}
   .e-top{display:flex; justify-content:space-between; align-items:baseline; gap:10px}
   .who{font-weight:700; color:var(--royal); background:none; border:0; padding:0; font:inherit; font-weight:700; cursor:pointer; text-align:left}
   .wk{font-size:13px; font-weight:600; color:var(--muted); text-align:right}
@@ -72,6 +74,7 @@
   .legend .lr::before{background:var(--red-bg); border-color:var(--red-bd)}
   .legend .ly::before{background:var(--yel-bg); border-color:var(--yel-bd)}
   .legend .lg::before{background:var(--off)}
+  .legend .lx::before{background:#e6f4f7; border-color:#a9d8e1}
   [hidden]{display:none !important}
 </style>
 </head>
@@ -115,19 +118,20 @@
             <option value="hurt">Something hurts</option>
             <option value="over">Over plan</option>
             <option value="cant">Can't run</option>
+            <option value="xt">Cross-training</option>
             <option value="notes">Has notes</option>
           </select>
         </div>
       </div>
       <div class="stats" id="stats"></div>
-      <div class="legend"><span class="lr">Something hurts</span><span class="ly">15%+ over plan</span><span class="lg">Can't run</span></div>
+      <div class="legend"><span class="lr">Something hurts</span><span class="ly">15%+ over plan</span><span class="lg">Can't run</span><span class="lx">Cross-trained</span></div>
       <div class="updated" id="updated"></div>
     </div>
 
     <div class="card" id="weeksCard" hidden>
       <h2 id="weeksTitle">Weekly totals</h2>
-      <table><thead><tr><th>Week of</th><th class="n">Runs</th><th class="n">Planned</th><th class="n">Ran</th></tr></thead><tbody id="weeks"></tbody></table>
-      <p class="muted" style="margin:8px 0 0">Planned uses the top of each run's range. Minutes.</p>
+      <table><thead><tr><th>Week of</th><th class="n">Runs</th><th class="n">Planned</th><th class="n">Ran</th><th class="n">Cross</th></tr></thead><tbody id="weeks"></tbody></table>
+      <p class="muted" style="margin:8px 0 0">Minutes. Planned uses the top of each run's range. Cross = cross-training minutes, kept separate from running.</p>
     </div>
 
     <div id="feed"></div>
@@ -152,6 +156,7 @@
   try { code = localStorage.getItem(KEY) || ""; } catch(e) {}
 
   function isCant(st){ return /can.?t run/i.test(String(st||"")); }
+  function isXT(st){ return String(st||"") === "cross-train"; }
   function isOver(l){ const p = num(l.plannedMin), a = num(l.actualMin); return !isCant(l.status) && p > 0 && a > p*1.15; }
   function splitReason(n){ const m = /^Reason:\s*([^.]*)\.?\s*([\s\S]*)$/.exec(String(n||"")); return m ? {reason:m[1].trim(), rest:m[2].trim()} : {reason:"", rest:String(n||"")}; }
   const ST = {planned:"As planned", changed:"Changed it", skipped:"Skipped"};
@@ -201,6 +206,7 @@
       if (show === "hurt") return l.hurts;
       if (show === "over") return isOver(l);
       if (show === "cant") return isCant(l.status);
+      if (show === "xt") return isXT(l.status);
       if (show === "notes") return String(isCant(l.status) ? splitReason(l.notes).rest : l.notes || "").trim() !== "";
       return true;
     }).sort((a,b) => (b.date||"").localeCompare(a.date||"") || a.athlete.localeCompare(b.athlete));
@@ -209,27 +215,29 @@
   function render(){
     const who = $("who").value;
     const base = who ? LOGS.filter(l => l.athlete === who) : LOGS;
-    const hurt = base.filter(l => l.hurts).length, over = base.filter(isOver).length, cant = base.filter(l => isCant(l.status)).length;
+    const hurt = base.filter(l => l.hurts).length, over = base.filter(isOver).length, cant = base.filter(l => isCant(l.status)).length, xt = base.filter(l => isXT(l.status)).length;
     const runners = new Set(base.map(l => l.athlete)).size;
     $("stats").innerHTML =
       `<span class="stat">${base.length} entr${base.length===1?"y":"ies"}</span>` +
       (who ? "" : `<span class="stat">${runners} athlete${runners===1?"":"s"} logging</span>`) +
       (hurt ? `<span class="stat r">${hurt} hurt</span>` : "") +
       (over ? `<span class="stat y">${over} over plan</span>` : "") +
-      (cant ? `<span class="stat">${cant} can't run</span>` : "");
+      (cant ? `<span class="stat">${cant} can't run</span>` : "") +
+      (xt ? `<span class="stat x">${xt} cross-trained</span>` : "");
 
     // weekly totals for one athlete
     if (who) {
       const wk = {};
       base.forEach(l => {
         const k = String(l.weekOf||"").replace(/^'/,"") || l.date;
-        const w = wk[k] || (wk[k] = {runs:0, plan:0, ran:0});
+        const w = wk[k] || (wk[k] = {runs:0, plan:0, ran:0, xt:0});
+        if (isXT(l.status)) w.xt += num(l.xtMin);
         if (!isCant(l.status) && num(l.actualMin) > 0) w.runs++;
         w.plan += num(l.plannedMin); w.ran += num(l.actualMin);
       });
       const keys = Object.keys(wk).sort().reverse();
       $("weeks").innerHTML = keys.map(k => { const w = wk[k], o = w.plan > 0 && w.ran > w.plan*1.1;
-        return `<tr><td>${esc(shortDate(parse(k)))}</td><td class="n">${w.runs}</td><td class="n">${Math.round(w.plan)}</td><td class="n"${o?' style="color:var(--yel-i);font-weight:700"':""}>${Math.round(w.ran)}</td></tr>`; }).join("") || `<tr><td colspan="4" class="muted">No logs yet.</td></tr>`;
+        return `<tr><td>${esc(shortDate(parse(k)))}</td><td class="n">${w.runs}</td><td class="n">${Math.round(w.plan)}</td><td class="n"${o?' style="color:var(--yel-i);font-weight:700"':""}>${Math.round(w.ran)}</td><td class="n">${w.xt?Math.round(w.xt):"–"}</td></tr>`; }).join("") || `<tr><td colspan="5" class="muted">No logs yet.</td></tr>`;
       $("weeksTitle").textContent = `${who}: weekly totals`;
       $("weeksCard").hidden = false;
     } else $("weeksCard").hidden = true;
@@ -239,17 +247,19 @@
     let html = "", lastDay = "";
     list.slice(0, shown).forEach(l => {
       if (l.date !== lastDay) { html += `<div class="day">${esc(longDate(parse(l.date)) || l.date)}</div>`; lastDay = l.date; }
-      const cant = isCant(l.status), over = isOver(l), sr = splitReason(l.notes);
+      const cant = isCant(l.status), xt = isXT(l.status), over = !xt && isOver(l), sr = splitReason(l.notes);
       const note = cant ? sr.rest : String(l.notes||"");
       const plan = num(l.plannedMin);
-      const line = cant
+      const line = xt
+        ? `<b>Cross-trained: ${esc(l.xtType || "Bike")} ${esc(num(l.xtMin))} min</b>${l.effort ? ` · effort ${esc(l.effort)}` : ""}`
+        : cant
         ? `<b>Can't run</b>${sr.reason ? ` · ${esc(sr.reason)}` : ""}`
         : `<b>${esc(num(l.actualMin))} min</b>${plan ? ` of ${esc(plan)} planned` : ""}${l.miles ? ` · ${esc(l.miles)} mi` : ""}${l.effort ? ` · effort ${esc(l.effort)}` : ""}${ST[l.status] ? ` · ${ST[l.status]}` : ""}`;
-      html += `<div class="e${l.hurts?" hurt":over?" over":cant?" cant":""}">` +
+      html += `<div class="e${l.hurts?" hurt":over?" over":cant?" cant":xt?" xt":""}">` +
         `<div class="e-top">${who ? `<span class="who" style="cursor:default">${esc(l.athlete)}</span>` : `<button type="button" class="who" data-who="${esc(l.athlete)}">${esc(l.athlete)}</button>`}<span class="wk">${esc(l.planned||"")}</span></div>` +
         `<div class="line">${line}${l.hurts ? `<span class="tag r">Hurts</span>` : ""}${over && !l.hurts ? `<span class="tag y">Over</span>` : ""}</div>` +
         (note.trim() ? `<div class="notes">${esc(note)}</div>` : "") +
-        (l.strava && !cant ? `<div class="line"><a href="${esc(l.strava)}" target="_blank" rel="noopener">Strava ↗</a></div>` : "") +
+        (l.strava && !cant && !xt ? `<div class="line"><a href="${esc(l.strava)}" target="_blank" rel="noopener">Strava ↗</a></div>` : "") +
         `</div>`;
     });
     if (list.length > shown) html += `<button type="button" class="more" id="moreBtn">Show more (${list.length - shown} left)</button>`;

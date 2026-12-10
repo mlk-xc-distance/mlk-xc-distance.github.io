@@ -159,6 +159,10 @@
   .acts button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 13px;min-height:40px;font:inherit;font-size:14px;font-weight:600;color:var(--navy);cursor:pointer}
   .acts button.log{background:var(--royal);border-color:var(--royal);color:#fff}
   .logged{margin-top:8px;font-size:13px;font-weight:600;color:var(--easy-i);background:var(--easy);border-radius:8px;padding:5px 8px}
+  .logged.xt{color:var(--act-i);background:var(--act)}
+  .xtsug{background:var(--act);color:var(--ink);border-radius:10px;padding:10px 12px;margin:8px 0 0;font-size:14px}
+  .xtsug b{color:var(--act-i)}
+  .ml-item.xt{background:var(--act)}
   .logged.hurt{color:var(--hard-i);background:var(--hard)}
   .moved{font-size:11px;font-weight:700;color:var(--royal);margin-left:6px}
   .ov{position:fixed;inset:0;background:rgba(11,31,75,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
@@ -652,8 +656,9 @@
       if(dt>=today && !isLocked(x)){ acts.push(`<button data-act="move" data-i="${i}">Move</button>`); }
       if(dt>=today && x.kind!=="off" && x.kind!=="log" && !lg) acts.push(`<button data-act="cant" data-i="${i}">Can't run</button>`);
       if((dt<=today || lg) && x.kind!=="off") acts.push(`<button class="log" data-act="log" data-i="${i}">${lg?"Edit log":"Log it"}</button>`);
+      if(!lg && x.kind!=="off" && x.kind!=="log" && x.min) acts.push(`<button data-act="xt" data-i="${i}">Cross-train</button>`);
       const isOver = lg && !isCant(lg.status) && +lg.plannedMin>0 && +lg.actualMin > +lg.plannedMin*1.15;
-      const lgHtml = lg ? `<div class="logged${lg.hurts?" hurt":""}">✓ ${isCant(lg.status)?`Can't run${splitReason(lg.notes).reason?" · "+splitReason(lg.notes).reason:""}`:`Logged ${lg.actualMin||0} min${lg.miles?` · ${lg.miles} mi`:""}${lg.effort?` · effort ${lg.effort}`:""}${lg.strava?` · <a href="${esc(lg.strava)}" target="_blank" rel="noopener">Strava ↗</a>`:""}`}${lg.hurts?" · something hurts":""}${isOver?" · over plan":""}</div>` : "";
+      const lgHtml = lg && isXT(lg.status) ? `<div class="logged xt${lg.hurts?" hurt":""}">✓ Cross-trained: ${esc(lg.xtType||"Bike")} ${esc(lg.xtMin||0)} min${lg.effort?` · effort ${esc(lg.effort)}`:""}${lg.hurts?" · something hurts":""}</div>` : lg ? `<div class="logged${lg.hurts?" hurt":""}">✓ ${isCant(lg.status)?`Can't run${splitReason(lg.notes).reason?" · "+splitReason(lg.notes).reason:""}`:`Logged ${lg.actualMin||0} min${lg.miles?` · ${lg.miles} mi`:""}${lg.effort?` · effort ${lg.effort}`:""}${lg.strava?` · <a href="${esc(lg.strava)}" target="_blank" rel="noopener">Strava ↗</a>`:""}`}${lg.hurts?" · something hurts":""}${isOver?" · over plan":""}</div>` : "";
       return `<div class="day ${kmap[x.kind]}${iso(dt)===iso(today)?" today":""}"><div class="top"><span class="dn">${DAYS[i]} <span class="dt">${short(dt)}${iso(dt)===iso(today)?" · today":""}</span></span><span class="min">${mm}</span></div>
         <div class="ttl">${x.ttl}${x.moved?`<span class="moved">MOVED</span>`:""}</div><div class="det">${x.det}</div>${x.ex?`<div class="ex">${x.ex}</div>`:""}<span class="chip">${x.eff}</span>${lgHtml}${acts.length?`<div class="acts">${acts.join("")}</div>`:""}</div>`;
     }).join("");
@@ -780,6 +785,35 @@
   // pulls a Strava link out of whatever was pasted (Strava's share text includes words around the link); only strava.com / strava.app.link are accepted
   function stravaUrl(t){ const m=String(t||"").match(/https?:\/\/(?:[a-z0-9-]+\.)*(?:strava\.com|strava\.app\.link)(?:\/[^\s<>"']*)?/i); return m?m[0]:""; }
   function splitReason(notes){ const m=String(notes||"").match(/^Reason: ([^.]*)\.\s*(.*)$/s); return m? {reason:m[1], rest:m[2]} : {reason:"", rest:String(notes||"")}; }
+  // ---------- cross-training: same effort as the planned run, longer on the bike (1.5× the run's time) ----------
+  const XT=[["Bike",1.5],["Elliptical",1.25],["Pool running",1],["Swim",1],["Other",1]];
+  const xtRatio = t => (XT.find(r=>r[0]===t)||XT[0])[1];
+  const isXT = st => st==="cross-train";
+  function xtSuggest(x,type){
+    const r=xtRatio(type), b=band(x)||[x.min||30,x.min||30], r5=n=>Math.max(20,Math.round(n/5)*5);
+    let lo=r5(b[0]*r), hi=r5(b[1]*r); const t=x.ttl||"";
+    if(t==="Long run"){ lo=Math.min(lo,120); hi=Math.min(hi,120); }
+    const mins = lo===hi ? `${lo} min` : `${lo}–${hi} min`;
+    const how =
+      t==="Recovery run" ? "very easy, effort 2–3." :
+      t==="Long run" ? "steady at effort 4, building to 6–7 over the last 10 minutes." :
+      t==="Progression run" ? "start easy (effort 2–3) and build to 7–8 over the last 20%." :
+      /^Fartlek/.test(t) ? "include 8–10 hard surges of 1–2 min (effort 7–8) with easy pedaling between." :
+      t==="Tempo run" ? "easy warm-up, then the same tempo minutes at effort 7–8, then an easy cool-down." :
+      "steady and conversational, effort 3–4.";
+    const extra = /strides/i.test(x.ex||"") ? " Optional: finish with 6–8 fast 15-second bursts." : "";
+    return {lo,hi,txt:`<b>${type==="Other"?"Cross-training":type}: ${mins}</b>, ${how}${extra}`};
+  }
+  function xtInfoModal(a){
+    const w=curWeek(), x=w.cur[a];
+    openModal(`<h2>Cross-train ${dayLabel(w.m,a)}</h2><p class="muted" style="margin:0">Instead of: ${desc(x)}</p>
+      <label for="xtT">Activity</label><select id="xtT">${XT.map(r=>`<option>${r[0]}</option>`).join("")}</select>
+      <div class="xtsug" id="xtSug"></div>
+      <p class="muted">Same effort as the run, but longer, because there's no pounding. On the day, tap <b>Log it</b> and choose <b>Cross-trained instead</b>.</p>
+      <div class="mrow"><button class="btn primary" id="mClose">Got it</button></div>`);
+    const up=()=>{ $("xtSug").innerHTML=xtSuggest(x,$("xtT").value).txt; }; $("xtT").onchange=up; up();
+    $("mClose").onclick=closeModal;
+  }
   function logModal(a, preset){
     const w=curWeek(), x=w.cur[a], k=iso(addDays(w.m,a)), lg=LOGS[k]||{};
     const st = preset || (isCant(lg.status) ? "can't run" : (lg.status||"planned"));
@@ -787,7 +821,7 @@
     openModal(`<h2>${st==="can't run"?"Can't run":"Log"} ${dayLabel(w.m,a)}</h2><p class="muted" style="margin:0">Planned: ${desc(x)}</p>
       <p class="muted" style="margin:6px 0 0">${API_URL?"Your log goes to the team database, where your coaches can see it.":"Demo: logs stay on this device. In the real app, they go to the team database your coaches can see."}</p>
       <label for="lSt">How did it go?</label>
-      <select id="lSt"><option value="planned" ${st==="planned"?"selected":""}>Did it as planned</option><option value="changed" ${st==="changed"?"selected":""}>Changed it</option><option value="can't run" ${st==="can't run"?"selected":""}>Can't run</option></select>
+      <select id="lSt"><option value="planned" ${st==="planned"?"selected":""}>Did it as planned</option><option value="changed" ${st==="changed"?"selected":""}>Changed it</option><option value="cross-train" ${st==="cross-train"?"selected":""}>Cross-trained instead</option><option value="can't run" ${st==="can't run"?"selected":""}>Can't run</option></select>
       <div id="ranBox">
         <div class="row"><div><label for="lMin">Minutes run</label><input id="lMin" type="number" min="0" inputmode="numeric" value="${lg.actualMin!=null&&lg.actualMin!==""&&!isCant(lg.status)?lg.actualMin:((band(x)||[x.min||""])[0])}"></div>
         <div><label for="lMi">Miles (optional)</label><input id="lMi" type="number" min="0" step="0.1" inputmode="decimal" value="${lg.miles||""}"></div></div>
@@ -795,6 +829,13 @@
         <select id="lEff"><option value="">Pick one</option>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option ${String(lg.effort)===String(n)?"selected":""}>${n}</option>`).join("")}</select>
         <label for="lStrava">Strava link (optional)</label>
         <input id="lStrava" type="url" inputmode="url" autocomplete="off" maxlength="300" placeholder="Paste from Strava: Share → Copy link" value="${esc(lg.strava||"")}">
+      </div>
+      <div id="xtBox">
+        <label for="xtT">Activity</label>
+        <select id="xtT">${XT.map(r=>`<option ${lg.xtType===r[0]?"selected":""}>${r[0]}</option>`).join("")}</select>
+        <div class="xtsug" id="xtSug"></div>
+        <div class="row"><div><label for="xtMin">Minutes</label><input id="xtMin" type="number" min="0" inputmode="numeric" value="${isXT(lg.status)&&lg.xtMin?lg.xtMin:""}"></div>
+        <div><label for="xtEff">Effort (1–10)</label><select id="xtEff"><option value="">Pick one</option>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option ${isXT(lg.status)&&String(lg.effort)===String(n)?"selected":""}>${n}</option>`).join("")}</select></div></div>
       </div>
       <div id="cantBox">
         <label for="lWhy">Reason</label>
@@ -804,8 +845,10 @@
       <label for="lNotes" id="lNotesLbl">Notes (optional)</label><textarea id="lNotes" maxlength="500" placeholder="How you felt, what you changed…">${esc(sr.rest)}</textarea>
       <div class="err" id="lErr"></div>
       <div class="mrow"><button class="btn" id="mClose">Cancel</button><button class="btn primary" id="lSave">Save</button></div>`);
-    const sync=()=>{ const c=$("lSt").value==="can't run";
-      $("ranBox").style.display=c?"none":""; $("cantBox").style.display=c?"":"none";
+    const xtUp=()=>{ const sg=xtSuggest(x,$("xtT").value); $("xtSug").innerHTML=sg.txt; if(!$("xtMin").dataset.touched) $("xtMin").value = (isXT(lg.status)&&lg.xtMin&&$("xtT").value===lg.xtType) ? lg.xtMin : sg.lo; };
+    $("xtT").onchange=xtUp; $("xtMin").oninput=()=>{ $("xtMin").dataset.touched="1"; }; xtUp();
+    const sync=()=>{ const v=$("lSt").value, c=v==="can't run", xt=isXT(v);
+      $("ranBox").style.display=(c||xt)?"none":""; $("cantBox").style.display=c?"":"none"; $("xtBox").style.display=xt?"":"none";
       $("lNotesLbl").textContent=c?"Details (optional)":"Notes (optional)";
       $("lNotes").placeholder=c?"Anything Coach should know?":"How you felt, what you changed…"; };
     $("lSt").onchange=sync; sync();
@@ -819,11 +862,16 @@
         saveLog(a,{actualMin:0,miles:"",effort:"",status,hurts:$("lHurt").checked||why==="Hurt / sore",notes:`Reason: ${why}.${det?" "+det:""}`});
         return;
       }
+      if(isXT(status)){
+        const xm=$("xtMin").value; if(!(+xm>0)){ $("lErr").textContent="Enter how many minutes you cross-trained."; return; }
+        saveLog(a,{actualMin:0,miles:"",effort:$("xtEff").value,status,xtType:$("xtT").value,xtMin:+xm,hurts:$("lHurt").checked,notes:$("lNotes").value.trim(),strava:""});
+        return;
+      }
       const mins=$("lMin").value;
       if(!(+mins>0)){ $("lErr").textContent="Enter how many minutes you ran (or choose Can't run)."; return; }
       const sv=$("lStrava").value.trim(), strava=stravaUrl(sv);
       if(sv && !strava){ $("lErr").textContent="That doesn't look like a Strava link. In Strava, open your run, tap Share, then Copy link, and paste it here. Or leave this box empty."; return; }
-      saveLog(a,{actualMin:+mins,miles:$("lMi").value,effort:$("lEff").value,status,hurts:$("lHurt").checked,notes:$("lNotes").value.trim(),strava});
+      saveLog(a,{actualMin:+mins,miles:$("lMi").value,effort:$("lEff").value,status,hurts:$("lHurt").checked,notes:$("lNotes").value.trim(),strava,xtType:"",xtMin:""});
     };
   }
   function saveLog(a,v){
@@ -833,14 +881,16 @@
     const over = !isCant(v.status) && entry.plannedMin>0 && +v.actualMin > entry.plannedMin*1.15;
     entry.over = over; LOGS[k]=entry; saveLocal(); render();
     if(over && !v.hurts){ openModal(`<h2>Easy there 😊</h2><p>You ran <b>${v.actualMin} min</b> and the plan topped out at <b>${entry.plannedMin}</b>. We love the hustle, but running more than the plan doesn't make you faster. It just makes injuries more likely.</p><p>The plan builds you up on purpose, a little at a time. Trust it, and stick to the minutes from here.</p><div class="mrow"><button class="btn primary" id="mClose">Got it</button></div>`); $("mClose").onclick=closeModal; }
-    else if(v.hurts) openModal(`<h2>Thanks for telling us</h2><p>Coach will see this. Please also tell Coach in person, and take it easy until you've talked. An easy day or a day off is always OK.</p><div class="mrow"><button class="btn primary" id="mClose">OK</button></div>`), $("mClose").onclick=closeModal;
+    else if(v.hurts) openModal(`<h2>Thanks for telling us</h2><p>Coach will see this. Please also tell Coach in person, and take it easy until you've talked. An easy day or a day off is always OK.</p><p>If running hurts but biking doesn't, cross-training may be an option. <b>Check with Coach first.</b></p><div class="mrow"><button class="btn primary" id="mClose">OK</button></div>`), $("mClose").onclick=closeModal;
     else if(isCant(v.status)){ openModal(`<h2>Got it</h2><p><b>That's OK.</b> Missing one run won't hurt your fitness. Don't add the minutes to your other days. Just pick up the plan tomorrow.</p><div class="mrow"><button class="btn primary" id="mClose">Got it</button></div>`); $("mClose").onclick=closeModal; }
-    else { closeModal(); toast("Run logged"); }
+    else { closeModal(); toast(isXT(v.status)?"Cross-training logged":"Run logged"); }
     if(API_URL && SESS){ setSync("Saving…"); api({action:"log",name:SESS.name,pin:SESS.pin,log:entry}).then(r=>setSync(r.ok?"Saved to Coach's sheet ✓":"Couldn't save. Try again later.")).catch(()=>{ setSync("Offline. Your log is saved on this phone, so re-save it when you're back online."); }); }
   }
   $("days").addEventListener("click",e=>{
     const b=e.target.closest("button[data-act]"); if(!b) return;
-    const i=+b.dataset.i; if(b.dataset.act==="cant") logModal(i,"can't run"); else ({move:moveModal,log:logModal})[b.dataset.act](i);
+    const i=+b.dataset.i; if(b.dataset.act==="cant") logModal(i,"can't run");
+    else if(b.dataset.act==="xt"){ const w=curWeek(); if(addDays(w.m,i)<=today) logModal(i,"cross-train"); else xtInfoModal(i); }
+    else ({move:moveModal,log:logModal})[b.dataset.act](i);
   });
 
   // ---------- sync with the team Sheet ----------
@@ -907,10 +957,13 @@
     $("mlList").innerHTML=show.map(l=>{
       const d=parseISO(l.date), cant=isCant(l.status), sr=splitReason(l.notes), note=cant?sr.rest:String(l.notes||"");
       const head=`${DAYS[(d.getDay()+6)%7]}, ${short(d)}`;
-      const line=cant
+      const xt=isXT(l.status);
+      const line=xt
+        ? `<b>Cross-trained: ${esc(l.xtType||"Bike")} ${esc(l.xtMin||0)} min</b>${l.effort?` · effort ${esc(l.effort)}`:""}`
+        : cant
         ? `<b>Can't run</b>${sr.reason?` · ${esc(sr.reason)}`:""}`
         : `<b>${esc(l.actualMin||0)} min</b>${l.miles?` · ${esc(l.miles)} mi`:""}${l.effort?` · effort ${esc(l.effort)}`:""}${ST_TXT[l.status]?` · ${ST_TXT[l.status]}`:""}`;
-      return `<div class="ml-item${l.hurts?" hurt":""}${cant?" cant":""}" role="button" tabindex="0" data-date="${esc(l.date)}">`+
+      return `<div class="ml-item${l.hurts?" hurt":""}${cant?" cant":""}${xt?" xt":""}" role="button" tabindex="0" data-date="${esc(l.date)}">`+
         `<div class="ml-top">${head}<span>${esc(l.planned||"")}</span></div>`+
         `<div class="ml-r">${line}${l.hurts?" · <b>something hurts</b>":""}</div>`+
         (note?`<div class="ml-n">${esc(note)}</div>`:"")+
