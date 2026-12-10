@@ -130,8 +130,8 @@
 
     <div class="card" id="weeksCard" hidden>
       <h2 id="weeksTitle">Weekly totals</h2>
-      <table><thead><tr><th>Week of</th><th class="n">Runs</th><th class="n">Planned</th><th class="n">Ran</th><th class="n">Cross</th></tr></thead><tbody id="weeks"></tbody></table>
-      <p class="muted" style="margin:8px 0 0">Minutes. Planned uses the top of each run's range. Cross = cross-training minutes, kept separate from running.</p>
+      <table><thead><tr><th>Week of</th><th class="n">Runs</th><th class="n">Planned</th><th class="n">Total</th></tr></thead><tbody id="weeks"></tbody></table>
+      <p class="muted" style="margin:8px 0 0">Minutes. Planned uses the top of each run's range. Total includes cross-training. Yellow = running alone went 10%+ over the week's plan.</p>
     </div>
 
     <div id="feed"></div>
@@ -237,7 +237,7 @@
       });
       const keys = Object.keys(wk).sort().reverse();
       $("weeks").innerHTML = keys.map(k => { const w = wk[k], o = w.plan > 0 && w.ran > w.plan*1.1;
-        return `<tr><td>${esc(shortDate(parse(k)))}</td><td class="n">${w.runs}</td><td class="n">${Math.round(w.plan)}</td><td class="n"${o?' style="color:var(--yel-i);font-weight:700"':""}>${Math.round(w.ran)}</td><td class="n">${w.xt?Math.round(w.xt):"–"}</td></tr>`; }).join("") || `<tr><td colspan="5" class="muted">No logs yet.</td></tr>`;
+        return `<tr><td>${esc(shortDate(parse(k)))}</td><td class="n">${w.runs}</td><td class="n">${Math.round(w.plan)}</td><td class="n"${o?' style="color:var(--yel-i);font-weight:700"':""}>${Math.round(w.ran+w.xt)}${w.xt?`<div class="muted" style="font-size:12px">(${Math.round(w.xt)} cross-training)</div>`:""}</td></tr>`; }).join("") || `<tr><td colspan="4" class="muted">No logs yet.</td></tr>`;
       $("weeksTitle").textContent = `${who}: weekly totals`;
       $("weeksCard").hidden = false;
     } else $("weeksCard").hidden = true;

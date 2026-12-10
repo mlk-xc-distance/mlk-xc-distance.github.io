@@ -634,13 +634,14 @@
       ? `Busy day coming up? Use <b>Move</b> to trade days (hard days can never land back to back). Can't run at all? Tap <b>Can't run</b> and tell Coach why. That's OK, and don't add the minutes to other days.${S.weeks[iso(m)]?` <a href="#" id="resetWk">Undo my changes this week</a>`:""}`
       : "";
     const rw=$("resetWk"); if(rw) rw.onclick=e=>{ e.preventDefault(); delete S.weeks[iso(m)]; update(); toast("Week reset"); };
-    const logged=ds.reduce((a,x)=>{ const lg=x&&LOGS[iso(x.date)]; return a+((lg&&+lg.actualMin)||0); },0);
+    const loggedXT=ds.reduce((a,x)=>{ const lg=x&&LOGS[iso(x.date)]; return a+((lg&&isXT(lg.status)&&+lg.xtMin)||0); },0);
+    const logged=ds.reduce((a,x)=>{ const lg=x&&LOGS[iso(x.date)]; return a+((lg&&+lg.actualMin)||0); },0)+loggedXT;
     const wbw=weekBand(ds), tot=wbw[1];
     const milesTxt=(P&&tot)?`${Math.round(wbw[0]*60/P.easyMile)}–${Math.round(wbw[1]*60/P.easyMile)}`:null;
     const wInfo=R.weekInfo[iso(m)];
     $("totals").innerHTML=(tot?`<div class="stat"><b>${wbw[0]}–${wbw[1]}</b><span>planned minutes</span></div>`:"")+
       (milesTxt?`<div class="stat"><b>~${milesTxt}</b><span>miles (rough)</span></div>`:"")+
-      (logged?`<div class="stat"><b>${logged}</b><span>minutes logged</span></div>`:"")+
+      (logged?`<div class="stat"><b>${logged}</b><span>minutes logged${loggedXT?` (${loggedXT} cross-training)`:""}</span></div>`:"")+
       (wInfo?`<div class="stat small"><b>${wInfo.label}</b><span>build cycle</span></div>`:"");
     $("prev").disabled=wi===0; $("next").disabled=wi===MONDAYS.length-1;
     renderLogCard();
@@ -904,10 +905,11 @@
   function myWeeks(){
     const w={};
     Object.keys(LOGS).forEach(k=>{
-      const l=LOGS[k], min=parseFloat(l.actualMin);
+      const l=LOGS[k], xt=isXT(l.status), min=parseFloat(xt?l.xtMin:l.actualMin);
       if(!(min>0) || isCant(l.status)) return;
       const d=new Date(k+"T12:00:00"); if(isNaN(d)) return;
-      const wk=iso(mondayOf(d)), o=w[wk]||(w[wk]={runs:0,min:0,mi:0});
+      const wk=iso(mondayOf(d)), o=w[wk]||(w[wk]={runs:0,min:0,mi:0,xt:0});
+      if(xt){ o.xt+=min; o.min+=min; return; }   // cross-training counts toward total minutes, shown as "(N cross-training)"
       o.runs++; o.min+=min; o.mi+=parseFloat(l.miles)||0;
     });
     return w;
@@ -923,20 +925,21 @@
     card.hidden=false; fetchTeam();
     const me=norm(SESS&&SESS.name), mine=myWeeks(), tw={}; if(TEAM) TEAM.weeks.forEach(x=>tw[x.weekOf]=x);
     const thisWk=iso(mondayOf(today)), first=iso(mondayOf(START));
-    const sum=Object.keys(mine).reduce((a,k)=>{ a.runs+=mine[k].runs; a.min+=mine[k].min; a.mi+=mine[k].mi; return a; },{runs:0,min:0,mi:0});
-    const cur=mine[thisWk]||{runs:0,min:0,mi:0}, tcur=tw[thisWk]||{runs:0,minutes:0};
-    const miTxt=o=>o.mi>0?` · ${r1(o.mi)} mi logged`:"";
+    const sum=Object.keys(mine).reduce((a,k)=>{ a.runs+=mine[k].runs; a.min+=mine[k].min; a.mi+=mine[k].mi; a.xt+=mine[k].xt||0; return a; },{runs:0,min:0,mi:0,xt:0});
+    const cur=mine[thisWk]||{runs:0,min:0,mi:0,xt:0}, tcur=tw[thisWk]||{runs:0,minutes:0};
+    const xtTxt=n=>n>0?` (${nf(Math.round(n))} cross-training)`:"";
+    const miTxt=o=>xtTxt(o.xt)+(o.mi>0?` · ${r1(o.mi)} mi logged`:"");
     const big=(runs,min)=>`<div class="v"><div class="n"><b>${nf(runs)}</b><span>run${runs===1?"":"s"}</span></div><div class="n"><b>${nf(Math.round(min))}</b><span>minutes</span></div></div>`;
     $("lcStats").innerHTML=
-      `<div class="lc-box"><div class="k">You, offseason</div>${big(sum.runs,sum.min)}${sum.mi>0?`<div class="s">${r1(sum.mi)} mi logged</div>`:""}</div>`+
+      `<div class="lc-box"><div class="k">You, offseason</div>${big(sum.runs,sum.min)}${sum.xt>0?`<div class="s">incl. ${nf(Math.round(sum.xt))} min cross-training</div>`:""}${sum.mi>0?`<div class="s">${r1(sum.mi)} mi logged</div>`:""}</div>`+
       (TEAM?`<div class="lc-box team"><div class="k">Team, offseason</div>${big(TEAM.totalRuns,TEAM.totalMinutes)}</div>`:"");
     const briefRow=(k,runs,min,extra)=>`<div class="row"><span class="k">${k}</span><span class="v"><b>${nf(runs)}</b> run${runs===1?"":"s"} <i>|</i> <b>${nf(Math.round(min))}</b> min${extra||""}</span></div>`;
-    $("lcBrief").innerHTML=briefRow("You, this week",cur.runs,cur.min)+(TEAM?briefRow("Team, this week",tcur.runs,tcur.minutes):"");
+    $("lcBrief").innerHTML=briefRow("You, this week",cur.runs,cur.min,xtTxt(cur.xt))+(TEAM?briefRow("Team, this week",tcur.runs,tcur.minutes):"");
     $("lcDetails").hidden=!lcOpen;
     const tg=$("lcToggle"); tg.setAttribute("aria-expanded",lcOpen); tg.innerHTML=`<span>${lcOpen?"Hide details":"Offseason totals &amp; weekly details"}</span><span class="ch">▼</span>`; tg.onclick=()=>{ lcOpen=!lcOpen; renderLogCard(); };
     const wks=[]; for(let d=new Date(first+"T12:00:00"); iso(d)<=thisWk; d.setDate(d.getDate()+7)) wks.push(iso(d));
     const rows=wks.reverse().map(k=>{
-      const m=mine[k]||{runs:0,min:0,mi:0}, t=tw[k]||{runs:0,minutes:0,athletes:[]};
+      const m=mine[k]||{runs:0,min:0,mi:0,xt:0}, t=tw[k]||{runs:0,minutes:0,athletes:[]};
       const lbl=short(new Date(k+"T12:00:00"));
       return `<div class="lc-wk${k===thisWk?" now":""}"><div class="h">Week of ${lbl}${k===thisWk?" (this week)":""}${TEAM?`<span>Team: ${nf(t.runs)} runs · ${nf(t.minutes)} min</span>`:""}</div>`+
         `<div class="r">You: <b>${nf(m.runs)} run${m.runs===1?"":"s"} · ${nf(Math.round(m.min))} min${miTxt(m)}</b></div>`+
