@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Coach View · Royals Training Log</title>
+<meta name="theme-color" content="#0b1f4b">
+<link rel="apple-touch-icon" href="training/icon-180.png">
+<link rel="icon" type="image/png" href="training/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0b1f4b; --royal:#2457d6; --royal-l:#e8eefc;
+    --ink:#0f172a; --muted:#5b6478; --line:#dfe4ee; --bg:#f4f6fb; --card:#fff; --off:#eef0f4;
+    --red-bg:#fdf0f0; --red-bd:#e7a3a3; --red-i:#b42323;
+    --yel-bg:#fff8e1; --yel-bd:#e8c96a; --yel-i:#8a6200;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:Inter,system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); font-size:15px; line-height:1.45; -webkit-text-size-adjust:100%}
+  header{background:var(--navy); color:#fff; padding:14px 16px calc(14px) ; padding-top:calc(14px + env(safe-area-inset-top))}
+  .hwrap{max-width:760px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:10px}
+  h1{font-family:"Barlow Condensed",sans-serif; font-weight:800; font-size:26px; letter-spacing:.02em; margin:0; line-height:1.1}
+  h1 small{display:block; font-family:Inter,sans-serif; font-weight:500; font-size:12px; opacity:.75; letter-spacing:0}
+  .hbtns{display:flex; gap:6px}
+  .hbtn{font:inherit; font-size:13px; font-weight:600; color:#fff; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.25); border-radius:8px; padding:7px 10px; cursor:pointer}
+  main{max-width:760px; margin:0 auto; padding:14px 12px 40px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin:0 0 12px}
+  label{display:block; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:0 0 5px}
+  input,select{font:inherit; font-size:16px; width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink)}
+  .btn{font:inherit; font-size:16px; font-weight:700; color:#fff; background:var(--royal); border:0; border-radius:10px; padding:11px 16px; cursor:pointer; width:100%; margin-top:10px}
+  .btn[disabled]{opacity:.6}
+  .chk{display:flex; align-items:center; gap:8px; font-size:14px; color:var(--muted); margin-top:10px; text-transform:none; letter-spacing:0; font-weight:500}
+  .chk input{width:auto}
+  .err{color:var(--red-i); font-size:14px; margin-top:8px; min-height:1em}
+  .muted{color:var(--muted); font-size:13px}
+  .filters{display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:10px}
+  .stats{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px}
+  .stat{background:var(--royal-l); border-radius:999px; padding:5px 11px; font-size:13px; font-weight:600; color:var(--navy)}
+  .stat.r{background:var(--red-bg); color:var(--red-i)}
+  .stat.y{background:var(--yel-bg); color:var(--yel-i)}
+  .updated{font-size:12px; color:var(--muted); margin-top:10px}
+  h2{font-family:"Barlow Condensed",sans-serif; font-size:21px; margin:0 0 8px; color:var(--navy)}
+  table{width:100%; border-collapse:collapse; font-size:14px}
+  th,td{text-align:left; padding:7px 6px; border-top:1px solid var(--line)}
+  th{font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); border-top:0}
+  td.n,th.n{text-align:right; font-variant-numeric:tabular-nums}
+  .day{font-family:"Barlow Condensed",sans-serif; font-weight:700; font-size:18px; color:var(--navy); margin:18px 4px 8px}
+  .day:first-child{margin-top:4px}
+  .e{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:11px 13px; margin:0 0 8px}
+  .e.hurt{background:var(--red-bg); border-color:var(--red-bd)}
+  .e.over{background:var(--yel-bg); border-color:var(--yel-bd)}
+  .e.cant{background:var(--off)}
+  .e-top{display:flex; justify-content:space-between; align-items:baseline; gap:10px}
+  .who{font-weight:700; color:var(--royal); background:none; border:0; padding:0; font:inherit; font-weight:700; cursor:pointer; text-align:left}
+  .wk{font-size:13px; font-weight:600; color:var(--muted); text-align:right}
+  .line{font-size:14px; color:var(--muted); margin-top:3px}
+  .line b{color:var(--ink)}
+  .tag{display:inline-block; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; border-radius:6px; padding:2px 6px; margin-left:4px; vertical-align:1px}
+  .tag.r{background:var(--red-i); color:#fff}
+  .tag.y{background:var(--yel-i); color:#fff}
+  .notes{margin-top:7px; font-size:15px; color:var(--ink); white-space:pre-wrap; overflow-wrap:anywhere}
+  .notes::before{content:"Notes: "; font-weight:700; color:var(--muted)}
+  .e a{font-size:13px; font-weight:600; color:var(--royal)}
+  .more{font:inherit; font-size:15px; font-weight:700; color:var(--royal); background:var(--royal-l); border:0; border-radius:10px; padding:11px; width:100%; cursor:pointer; margin-top:4px}
+  .empty{text-align:center; color:var(--muted); padding:24px 10px}
+  .legend{display:flex; flex-wrap:wrap; gap:12px; font-size:12px; color:var(--muted); margin-top:10px}
+  .legend span::before{content:""; display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; border:1px solid var(--line)}
+  .legend .lr::before{background:var(--red-bg); border-color:var(--red-bd)}
+  .legend .ly::before{background:var(--yel-bg); border-color:var(--yel-bd)}
+  .legend .lg::before{background:var(--off)}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <h1>Coach View<small>Royals offseason training log</small></h1>
+    <div class="hbtns" id="hbtns" hidden>
+      <button class="hbtn" id="refresh" type="button">Refresh</button>
+      <button class="hbtn" id="lock" type="button">Lock</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- code gate -->
+  <div class="card" id="gate">
+    <form id="gateForm" autocomplete="off">
+      <label for="code">Coach code</label>
+      <input id="code" type="password" autocomplete="current-password" inputmode="text" autocapitalize="off" spellcheck="false" placeholder="Enter the code from the Sheet">
+      <label class="chk"><input type="checkbox" id="remember" checked> Remember on this device</label>
+      <button class="btn" id="go" type="submit">Open</button>
+      <div class="err" id="gateErr"></div>
+    </form>
+    <p class="muted" style="margin:10px 0 0">The code is in the team Sheet, on the <b>Coach Settings</b> tab.</p>
+  </div>
+
+  <!-- data -->
+  <div id="view" hidden>
+    <div class="card">
+      <div class="filters">
+        <div>
+          <label for="who">Athlete</label>
+          <select id="who"></select>
+        </div>
+        <div>
+          <label for="show">Show</label>
+          <select id="show">
+            <option value="all">All entries</option>
+            <option value="flag">Flagged only</option>
+            <option value="hurt">Something hurts</option>
+            <option value="over">Over plan</option>
+            <option value="cant">Can't run</option>
+            <option value="notes">Has notes</option>
+          </select>
+        </div>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="legend"><span class="lr">Something hurts</span><span class="ly">15%+ over plan</span><span class="lg">Can't run</span></div>
+      <div class="updated" id="updated"></div>
+    </div>
+
+    <div class="card" id="weeksCard" hidden>
+      <h2 id="weeksTitle">Weekly totals</h2>
+      <table><thead><tr><th>Week of</th><th class="n">Runs</th><th class="n">Planned</th><th class="n">Ran</th></tr></thead><tbody id="weeks"></tbody></table>
+      <p class="muted" style="margin:8px 0 0">Planned uses the top of each run's range. Minutes.</p>
+    </div>
+
+    <div id="feed"></div>
+  </div>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  const API_URL = "https://script.google.com/macros/s/AKfycbyN1mjMVPhzrtuq2PAAvXBDLstGLhq-Xjg35bJGu5bC55Ksp9wz_vgMCnXfyFlCyE2B/exec";
+  const KEY = "royalsCoachCode";
+  const PAGE = 40;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const parse = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||"").replace(/^'/,"")); return m ? new Date(+m[1], +m[2]-1, +m[3]) : null; };
+  const longDate = d => d ? `${DOW[d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}` : "";
+  const shortDate = d => d ? `${MON[d.getMonth()]} ${d.getDate()}` : "";
+  const num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+
+  let LOGS = [], ATHLETES = [], code = "", shown = PAGE;
+  try { code = localStorage.getItem(KEY) || ""; } catch(e) {}
+
+  function isCant(st){ return /can.?t run/i.test(String(st||"")); }
+  function isOver(l){ const p = num(l.plannedMin), a = num(l.actualMin); return !isCant(l.status) && p > 0 && a > p*1.15; }
+  function splitReason(n){ const m = /^Reason:\s*([^.]*)\.?\s*([\s\S]*)$/.exec(String(n||"")); return m ? {reason:m[1].trim(), rest:m[2].trim()} : {reason:"", rest:String(n||"")}; }
+  const ST = {planned:"As planned", changed:"Changed it", skipped:"Skipped"};
+
+  function fetchLogs(c){
+    return fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain"}, body:JSON.stringify({action:"coachLogs", code:c})}).then(r => r.json());
+  }
+  const ERR = {
+    wrongcode: "That code doesn't match the one in the Sheet.",
+    locked: "Too many wrong codes. Try again in 10 minutes.",
+    nocode: "No coach code is set yet. Type one (6+ characters) in cell B2 of the Coach Settings tab in the team Sheet.",
+  };
+
+  function open(c, fromSaved){
+    $("go").disabled = true; $("gateErr").textContent = fromSaved ? "Loading…" : "";
+    fetchLogs(c).then(r => {
+      $("go").disabled = false;
+      if (!r || !r.ok) {
+        if (fromSaved) { try { localStorage.removeItem(KEY); } catch(e) {} }
+        $("gateErr").textContent = ERR[r && r.error] || "Something went wrong. Try again.";
+        showGate(); return;
+      }
+      code = c;
+      if (!fromSaved) { try { if ($("remember").checked) localStorage.setItem(KEY, c); else localStorage.removeItem(KEY); } catch(e) {} }
+      LOGS = r.logs || []; ATHLETES = (r.athletes || []).slice().sort((a,b) => a.localeCompare(b));
+      $("gateErr").textContent = "";
+      $("updated").textContent = "Updated " + new Date().toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+      fillAthletes(); showView(); render();
+    }).catch(() => { $("go").disabled = false; $("gateErr").textContent = "Couldn't reach the team Sheet. Check your connection and try again."; showGate(); });
+  }
+  function showGate(){ $("gate").hidden = false; $("view").hidden = true; $("hbtns").hidden = true; }
+  function showView(){ $("gate").hidden = true; $("view").hidden = false; $("hbtns").hidden = false; }
+
+  function fillAthletes(){
+    const sel = $("who"), cur = sel.value;
+    const counts = {}; LOGS.forEach(l => counts[l.athlete] = (counts[l.athlete]||0) + 1);
+    const names = Array.from(new Set(ATHLETES.concat(Object.keys(counts)))).sort((a,b) => a.localeCompare(b));
+    sel.innerHTML = `<option value="">All athletes (${names.length})</option>` + names.map(n => `<option value="${esc(n)}">${esc(n)}${counts[n] ? ` (${counts[n]})` : " (no logs yet)"}</option>`).join("");
+    if (names.includes(cur)) sel.value = cur;
+  }
+
+  function filtered(){
+    const who = $("who").value, show = $("show").value;
+    return LOGS.filter(l => {
+      if (who && l.athlete !== who) return false;
+      if (show === "flag") return l.hurts || isOver(l);
+      if (show === "hurt") return l.hurts;
+      if (show === "over") return isOver(l);
+      if (show === "cant") return isCant(l.status);
+      if (show === "notes") return String(isCant(l.status) ? splitReason(l.notes).rest : l.notes || "").trim() !== "";
+      return true;
+    }).sort((a,b) => (b.date||"").localeCompare(a.date||"") || a.athlete.localeCompare(b.athlete));
+  }
+
+  function render(){
+    const who = $("who").value;
+    const base = who ? LOGS.filter(l => l.athlete === who) : LOGS;
+    const hurt = base.filter(l => l.hurts).length, over = base.filter(isOver).length, cant = base.filter(l => isCant(l.status)).length;
+    const runners = new Set(base.map(l => l.athlete)).size;
+    $("stats").innerHTML =
+      `<span class="stat">${base.length} entr${base.length===1?"y":"ies"}</span>` +
+      (who ? "" : `<span class="stat">${runners} athlete${runners===1?"":"s"} logging</span>`) +
+      (hurt ? `<span class="stat r">${hurt} hurt</span>` : "") +
+      (over ? `<span class="stat y">${over} over plan</span>` : "") +
+      (cant ? `<span class="stat">${cant} can't run</span>` : "");
+
+    // weekly totals for one athlete
+    if (who) {
+      const wk = {};
+      base.forEach(l => {
+        const k = String(l.weekOf||"").replace(/^'/,"") || l.date;
+        const w = wk[k] || (wk[k] = {runs:0, plan:0, ran:0});
+        if (!isCant(l.status) && num(l.actualMin) > 0) w.runs++;
+        w.plan += num(l.plannedMin); w.ran += num(l.actualMin);
+      });
+      const keys = Object.keys(wk).sort().reverse();
+      $("weeks").innerHTML = keys.map(k => { const w = wk[k], o = w.plan > 0 && w.ran > w.plan*1.1;
+        return `<tr><td>${esc(shortDate(parse(k)))}</td><td class="n">${w.runs}</td><td class="n">${Math.round(w.plan)}</td><td class="n"${o?' style="color:var(--yel-i);font-weight:700"':""}>${Math.round(w.ran)}</td></tr>`; }).join("") || `<tr><td colspan="4" class="muted">No logs yet.</td></tr>`;
+      $("weeksTitle").textContent = `${who}: weekly totals`;
+      $("weeksCard").hidden = false;
+    } else $("weeksCard").hidden = true;
+
+    const list = filtered();
+    if (!list.length) { $("feed").innerHTML = `<div class="empty">${LOGS.length ? "No entries match." : "No runs logged yet."}</div>`; return; }
+    let html = "", lastDay = "";
+    list.slice(0, shown).forEach(l => {
+      if (l.date !== lastDay) { html += `<div class="day">${esc(longDate(parse(l.date)) || l.date)}</div>`; lastDay = l.date; }
+      const cant = isCant(l.status), over = isOver(l), sr = splitReason(l.notes);
+      const note = cant ? sr.rest : String(l.notes||"");
+      const plan = num(l.plannedMin);
+      const line = cant
+        ? `<b>Can't run</b>${sr.reason ? ` · ${esc(sr.reason)}` : ""}`
+        : `<b>${esc(num(l.actualMin))} min</b>${plan ? ` of ${esc(plan)} planned` : ""}${l.miles ? ` · ${esc(l.miles)} mi` : ""}${l.effort ? ` · effort ${esc(l.effort)}` : ""}${ST[l.status] ? ` · ${ST[l.status]}` : ""}`;
+      html += `<div class="e${l.hurts?" hurt":over?" over":cant?" cant":""}">` +
+        `<div class="e-top">${who ? `<span class="who" style="cursor:default">${esc(l.athlete)}</span>` : `<button type="button" class="who" data-who="${esc(l.athlete)}">${esc(l.athlete)}</button>`}<span class="wk">${esc(l.planned||"")}</span></div>` +
+        `<div class="line">${line}${l.hurts ? `<span class="tag r">Hurts</span>` : ""}${over && !l.hurts ? `<span class="tag y">Over</span>` : ""}</div>` +
+        (note.trim() ? `<div class="notes">${esc(note)}</div>` : "") +
+        (l.strava && !cant ? `<div class="line"><a href="${esc(l.strava)}" target="_blank" rel="noopener">Strava ↗</a></div>` : "") +
+        `</div>`;
+    });
+    if (list.length > shown) html += `<button type="button" class="more" id="moreBtn">Show more (${list.length - shown} left)</button>`;
+    $("feed").innerHTML = html;
+  }
+
+  $("gateForm").addEventListener("submit", e => { e.preventDefault(); const c = $("code").value.trim(); if (!c) { $("gateErr").textContent = "Enter the coach code."; return; } open(c, false); });
+  $("who").addEventListener("change", () => { shown = PAGE; render(); window.scrollTo({top:0}); });
+  $("show").addEventListener("change", () => { shown = PAGE; render(); });
+  $("feed").addEventListener("click", e => {
+    const w = e.target.closest("[data-who]"); if (w) { $("who").value = w.dataset.who; shown = PAGE; render(); window.scrollTo({top:0, behavior:"smooth"}); return; }
+    if (e.target.id === "moreBtn") { shown += PAGE; render(); }
+  });
+  $("refresh").addEventListener("click", () => { $("updated").textContent = "Refreshing…"; open(code, true); });
+  $("lock").addEventListener("click", () => { try { localStorage.removeItem(KEY); } catch(e) {} code = ""; LOGS = []; $("code").value = ""; $("feed").innerHTML = ""; showGate(); });
+
+  if (code) open(code, true); else showGate();
+})();
+</script>
+</body>
+</html>
