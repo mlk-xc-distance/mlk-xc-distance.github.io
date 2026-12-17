@@ -174,7 +174,7 @@
   </div>
   <div class="banner" id="banner"></div>
   <div id="mine"></div>
-  <div id="list"><div class="empty">Loading sign-ups…</div></div>
+  <div id="list"><div class="empty">Loading sign-ups… this can take a few seconds.</div></div>
   <div id="coach" hidden></div>
   <div class="coach-link"><button class="linkbtn" id="coachBtn">Coach login</button></div>
 </main>
@@ -356,16 +356,30 @@ $("modal").addEventListener("click", e => { if (e.target.id === "modal") closeMo
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
 
 /* ============ public view ============ */
+// Google's script can take several seconds to answer, so the page shows the last copy it saw right away,
+// then swaps in fresh data when it arrives.
+const CACHE_KEY = "mlkxc-signups-cache";
+let FIND_ID = null, SHOWING_CACHE = false;
+function showCached() {
+  if (PREVIEW) return false;
+  const c = lsGet(CACHE_KEY, null);
+  if (!c || !c.sheets) return false;
+  DATA = c; SHOWING_CACHE = true;
+  render(); updateLights();
+  return true;
+}
 function load() {
   return api({ action: "list" }).then(d => {
     if (!d.ok) throw new Error(d.error);
-    DATA = d;
+    DATA = d; SHOWING_CACHE = false;
+    if (!PREVIEW) lsSet(CACHE_KEY, d);
     // drop "mine" entries that no longer exist
     const live = new Set(d.signups.map(s => s.id));
     lsSet(MINE_KEY, mine().filter(m => live.has(m.id)));
     render();
     updateLights();
-  }).catch(() => { $("list").innerHTML = '<div class="empty">Couldn\'t load sign-ups. Check your connection and refresh.</div>'; });
+    if (FIND_ID) { const el = document.getElementById(FIND_ID); if (el) el.style.outline = "3px solid var(--clay)"; }
+  }).catch(() => { if (!SHOWING_CACHE) $("list").innerHTML = '<div class="empty">Couldn\'t load sign-ups. Check your connection and refresh.</div>'; });
 }
 
 function render() {
@@ -715,7 +729,7 @@ function updateLights() {
 
 /* ============ start ============ */
 if (PREVIEW) { $("banner").textContent = "Preview mode: sample sign-ups only, saved on this device. Nothing here is real and no emails are sent."; $("banner").classList.add("show"); }
-load().then(() => {
+const afterFirstShow = () => {
   const p = new URLSearchParams(location.search);
   if (p.get("cancel")) confirmCancel(p.get("cancel"), p.get("t"));
   if (location.hash) { const el = document.querySelector(location.hash); if (el) el.scrollIntoView(); }
@@ -725,6 +739,7 @@ load().then(() => {
     const sh = DATA.sheets.slice().sort((a, b) => a.date.localeCompare(b.date)).find(s => words.some(w => s.title.toLowerCase().includes(w)));
     const el = sh && document.getElementById("sheet-" + sh.id);
     if (el) {
+      FIND_ID = el.id;
       el.style.outline = "3px solid var(--clay)";
       // Jump (not smooth-scroll) so the card lands just below the sticky header; repeat once fonts finish loading.
       const jump = () => {
@@ -735,7 +750,9 @@ load().then(() => {
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(jump));
     }
   }
-});
+};
+if (showCached()) { afterFirstShow(); load(); }
+else load().then(afterFirstShow);
 </script>
 </body>
 </html>
