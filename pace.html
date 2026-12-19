@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#14225E">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<title>Pace Tools — MLK Cross Country, Martin Luther King High School</title>
+<meta name="description" content="Pace calculator, time calculator and race plan for cross country and track: mile and km pace, splits, and a keypad calculator for times like 16:34/5.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+main{padding:22px 0 44px}
+.tabs{display:flex;gap:6px;margin:14px 0;flex-wrap:wrap}
+.tabs button{font:600 14px 'Source Sans 3',sans-serif;border:1px solid var(--line);background:#fff;color:var(--pine);padding:8px 14px;border-radius:20px;cursor:pointer}
+.tabs button.on{background:var(--pine);color:#fff;border-color:var(--pine)}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;margin:0 0 16px;overflow:hidden}
+.card h3{margin:0;padding:12px 16px;background:var(--pine);color:#fff;font-size:20px}
+.card .body{padding:14px 16px}
+.card h4{margin:14px 0 4px;font:600 15px 'Oswald',sans-serif;letter-spacing:.03em;color:var(--clay);text-transform:uppercase}
+table.rt{width:100%;border-collapse:collapse;font-size:15px}
+table.rt td,table.rt th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}
+table.rt th{font-size:12px;color:var(--slate);text-transform:uppercase;letter-spacing:.04em}
+table.rt td.n,table.rt th.n{text-align:right;font-variant-numeric:tabular-nums}
+.muted{color:var(--slate);font-size:14px}
+.inp{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:10px}
+.inp label{font-size:13px;color:var(--slate);display:block;margin-bottom:2px;font-weight:600}
+.inp input,.inp select{font:600 18px 'Source Sans 3',sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--pine);width:150px}
+.big{font:600 34px 'Oswald',sans-serif;color:var(--pine)}
+.res{background:var(--stone);border-radius:8px;padding:12px 14px;margin-top:8px}
+.res .u{font-size:13px;color:var(--slate)}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:420px;margin-top:10px}
+.kp button{font:600 22px 'Source Sans 3',sans-serif;padding:14px 0;border:1px solid var(--line);background:#fff;color:var(--pine);border-radius:8px;cursor:pointer}
+.kp button.op{background:var(--stone)}.kp button.eq{background:var(--clay);color:#fff;border-color:var(--clay)}.kp button.cl{color:#b00020}
+#expr{width:100%;max-width:420px;font:600 26px 'Oswald',sans-serif;padding:10px 12px;border:2px solid var(--clay);border-radius:8px;color:var(--pine)}
+#ans{font:600 38px 'Oswald',sans-serif;color:var(--clay);min-height:48px;margin:8px 0 0}
+#ans small{display:block;font:400 14px 'Source Sans 3',sans-serif;color:var(--slate)}
+.err{color:#b00020}
+.hist div{padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:15px;font-variant-numeric:tabular-nums}.hist b{float:right}
+.tip{font-size:14px;color:var(--slate);margin-top:8px}.tip code{background:var(--stone);padding:1px 5px;border-radius:4px}
+.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.tg a{display:block;background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px 16px;text-decoration:none;color:var(--pine)}
+.tg a:hover{background:#F9FAFF}.tg .t{font:600 19px 'Oswald',sans-serif;margin-bottom:3px}.tg .d{font-size:14px;color:var(--slate)}
+.trow{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}.trow input{font:600 17px 'Source Sans 3',sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:6px;color:var(--pine)}
+.trow .tn{width:150px}.trow .tp{flex:1;min-width:180px}
+.btn{font:600 15px 'Source Sans 3',sans-serif;border:1px solid var(--line);background:#fff;color:var(--pine);padding:8px 14px;border-radius:6px;cursor:pointer}.btn.go{background:var(--clay);color:#fff;border-color:var(--clay)}
+</style>
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to main content</a>
+
+<header class="site">
+  <nav class="nav">
+    <a class="team-name" href="index.html">MLK <span>XC</span> <span class="year">2026</span></a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="navlinks" onclick="const el=document.getElementById('navlinks'); const open=el.classList.toggle('open'); this.setAttribute('aria-expanded', open);">Menu</button>
+    <ul id="navlinks">
+      <li><a href="index.html#next-meet">Next Meet</a></li>
+      <li><a href="index.html#calendar">Calendar</a></li>
+      <li><a href="roster.html">Roster</a></li>
+      <li><a href="https://photos.app.goo.gl/stjjs3EQkY86BbVC6" target="_blank" rel="noopener">Photos</a></li>
+      <li><a href="results.html">Results</a></li>
+      <li><a href="records.html">Records</a></li>
+      <li><a href="tools.html" class="nav-current">Tools</a></li>
+      <li><a href="signup.html">Sign-Ups</a></li>
+      <li><a href="index.html#links">Links</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="main"><div class="wrap">
+<div class="section-head"><div><h2>Pace Tools</h2><p>Paces, splits, race times and a time calculator.</p></div></div>
+<div class="tabs" id="tabs"><button data-v="calc">Time Calculator</button><button data-v="pace">Pace</button><button data-v="plan">Race Plan</button><button data-v="table">Pace Chart</button></div>
+<div id="v-calc" class="card"><h3>Time calculator</h3><div class="body">
+<input id="expr" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="16:34/5">
+<div id="ans"></div><div class="kp" id="kp"></div>
+<div class="tip">Try <code>16:34/5</code> (a 5K time per kilometer), <code>2:06.91*4</code>, <code>4:20.79+0:05</code>, <code>(16:34+17:07)/2</code>, <code>16:34/17:07</code> (a ratio). A time divided by a time gives a plain number. A plain number added to a time counts as seconds.</div>
+<h4>Recent</h4><div class="hist" id="hist"><span class="muted">Nothing yet.</span></div></div></div>
+<div id="v-pace" class="card" style="display:none"><h3>Pace</h3><div class="body">
+<h4 style="margin-top:0">From a time and distance</h4>
+<div class="inp"><div><label>Time</label><input id="pt" placeholder="16:34" inputmode="text"></div><div><label>Distance</label><select id="pd"></select></div>
+<div id="pcw" style="display:none"><label>Custom distance</label><input id="pc" placeholder="e.g. 2.5" inputmode="decimal"></div>
+<div id="pcu" style="display:none"><label>Unit</label><select id="pu"><option value="mi">miles</option><option value="km">km</option><option value="m">meters</option></select></div></div>
+<div class="res" id="pr1"><span class="muted">Enter a time and pick a distance.</span></div>
+<h4>Race times at a pace</h4>
+<div class="inp"><div><label>Pace</label><input id="pp" placeholder="5:20" inputmode="text"></div><div><label>per</label><select id="ppu"><option value="mi">mile</option><option value="km">km</option><option value="400">400m</option></select></div></div>
+<div class="res" id="pr2"><span class="muted">Enter a pace to see times for each distance.</span></div></div></div>
+<div id="v-plan" class="card" style="display:none"><h3>Race plan (5K)</h3><div class="body">
+<div class="inp"><div><label>Goal 5K time</label><input id="gt" placeholder="16:34" inputmode="text"></div>
+<div><label>Strategy</label><select id="gs"><option value="even">Even pace</option><option value="neg">Faster second half</option></select></div>
+<div id="gxw" style="display:none"><label>Second half faster by (sec)</label><input id="gx" value="10" inputmode="decimal"></div></div>
+<div class="res" id="gr"><span class="muted">Enter a goal time like 16:34.</span></div></div></div>
+<div id="v-table" class="card" style="display:none"><h3>Pace chart</h3><div class="body">
+<table class="rt" id="chart"></table><p class="muted" style="margin:10px 0 0">Mile pace with the matching pace per km, 200m and 400m splits, and the 1600m and 3200m times at that pace.</p></div></div>
+</div></main>
+<footer>
+  <div class="wrap">
+    <div id="dailyQuote" class="quote-line"></div>
+    <div class="footer-bottom">
+      <div>Martin Luther King High School Cross Country · Season 2026</div>
+      <div>Questions? <a href="mailto:mlk.xc.distance@gmail.com">mlk.xc.distance@gmail.com</a></div>
+    </div>
+  </div>
+</footer>
+<script src="quotes.js"></script>
+<script src="xmas-lights.js"></script>
+<script>
+const $=id=>document.getElementById(id);const MI=1609.344,K5=5000;
+function fmt(s,dec=2){if(!isFinite(s))return '—';const neg=s<0;s=Math.abs(s);let r=Math.round(s*100)/100;const h=Math.floor(r/3600);r-=h*3600;const m=Math.floor(r/60);let sec=r-m*60;
+ let ss=Math.abs(sec-Math.round(sec))<0.005?String(Math.round(sec)).padStart(2,'0'):sec.toFixed(2).padStart(5,'0');if(dec===0)ss=String(Math.round(sec)).padStart(2,'0');
+ return (neg?'-':'')+(h?h+':'+String(m).padStart(2,'0')+':':m+':')+ss}
+function parseT(str){str=(str||'').trim();if(!str)return NaN;const p=str.split(':');if(p.length>3||p.some(x=>x===''||isNaN(x)))return NaN;return p.reduce((a,x)=>a*60+parseFloat(x),0)}
+function calc(src){const toks=src.replace(/[x×]/gi,'*').replace(/÷/g,'/').match(/\d+:\d+(?::\d+)?(?:\.\d+)?|\d*\.?\d+|[+\-*\/()]|\S/g)||[];let i=0;
+ const T=v=>({v,t:true}),N=v=>({v,t:false}),peek=()=>toks[i],eat=()=>toks[i++];
+ function prim(){const t=eat();if(t===undefined)throw'Unfinished expression';
+  if(t==='('){const r=add();if(eat()!==')')throw'Missing )';return r}
+  if(t==='-'){const r=prim();return {v:-r.v,t:r.t}}if(t==='+')return prim();
+  if(/^\d+:/.test(t))return T(parseT(t));if(/^\d*\.?\d+$/.test(t))return N(parseFloat(t));throw'Unexpected "'+t+'"'}
+ function mul(){let a=prim();while(peek()==='*'||peek()==='/'){const o=eat(),b=prim();
+  if(o==='*'){if(a.t&&b.t)throw"Can't multiply a time by a time";a={v:a.v*b.v,t:a.t||b.t}}
+  else{if(b.v===0)throw"Can't divide by zero";if(!a.t&&b.t)throw"Can't divide a number by a time";a=a.t&&b.t?N(a.v/b.v):{v:a.v/b.v,t:a.t}}}return a}
+ function add(){let a=mul();while(peek()==='+'||peek()==='-'){const o=eat(),b=mul();a={v:o==='+'?a.v+b.v:a.v-b.v,t:a.t||b.t}}return a}
+ const r=add();if(i<toks.length)throw'Unexpected "'+toks[i]+'"';return r}
+const hist=[];
+function run(commit){const s=$('expr').value.trim(),a=$('ans');if(!s){a.innerHTML='';return}
+ try{const r=calc(s);if(r.t)a.innerHTML=fmt(r.v)+'<small>'+(Math.round(r.v*100)/100)+' seconds</small>';
+  else{const n=Math.round(r.v*1e6)/1e6;a.innerHTML=n+(r.v>=0?'<small>as a time: '+fmt(r.v)+'</small>':'')}
+  if(commit){hist.unshift([s,r.t?fmt(r.v):String(Math.round(r.v*1e6)/1e6)]);hist.length=Math.min(hist.length,8);drawHist()}}
+ catch(e){a.innerHTML=commit?'<small class="err">'+e+'</small>':''}}
+function drawHist(){$('hist').innerHTML=hist.map((h,i)=>`<div data-i="${i}">${h[0]}<b>${h[1]}</b></div>`).join('')||'<span class="muted">Nothing yet.</span>'}
+$('hist').onclick=e=>{const d=e.target.closest('[data-i]');if(d){$('expr').value=hist[d.dataset.i][0];run(false)}};
+const keys=['7','8','9','÷','4','5','6','×','1','2','3','-','0','.',':','+','(',')','⌫','C'];
+$('kp').innerHTML=keys.map(k=>`<button class="${'÷×-+'.includes(k)?'op':k==='C'?'cl':''}" data-k="${k}">${k}</button>`).join('')+'<button class="eq" data-k="=" style="grid-column:1/-1">=</button>';
+$('kp').onclick=e=>{const k=e.target.dataset.k;if(!k)return;const x=$('expr'),a=x.selectionStart??x.value.length,b=x.selectionEnd??a;
+ if(k==='=')return run(true);if(k==='C'){x.value='';run(false);return}
+ if(k==='⌫'){if(a!==b)x.setRangeText('',a,b,'end');else if(a>0)x.setRangeText('',a-1,a,'end')}else x.setRangeText(k,a,b,'end');
+ run(false);x.focus({preventScroll:true})};
+$('expr').addEventListener('input',()=>run(false));$('expr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run(true)}});
+const DIST=[['400m',400],['800m',800],['1600m',1600],['Mile',MI],['3200m',3200],['2 Mile',2*MI],['3000m',3000],['5K',5000],['Custom...',0]];
+$('pd').innerHTML=DIST.map((d,i)=>`<option value="${i}"${d[0]==='5K'?' selected':''}>${d[0]}</option>`).join('');
+function paceOut(p){const f=x=>fmt(p*x);return `<div class="big">${f(MI)} <span style="font-size:18px">/ mile</span></div><div class="big">${f(1000)} <span style="font-size:18px">/ km</span></div><div class="u" style="margin-top:6px">400m: ${f(400)} &nbsp;|&nbsp; 200m: ${f(200)} &nbsp;|&nbsp; 100m: ${f(100)}</div>`}
+function pace1(){const t=parseT($('pt').value),i=+$('pd').value,cu=DIST[i][1]===0;$('pcw').style.display=$('pcu').style.display=cu?'':'none';
+ let m=DIST[i][1];if(cu){const c=parseFloat($('pc').value),u=$('pu').value;m=isNaN(c)?NaN:c*(u==='mi'?MI:u==='km'?1000:1)}
+ if(isNaN(t)||isNaN(m)||m<=0){$('pr1').innerHTML='<span class="muted">Enter a time (like 16:34) and a distance.</span>';return}$('pr1').innerHTML=paceOut(t/m)}
+function pace2(){const t=parseT($('pp').value),u=$('ppu').value;if(isNaN(t)||t<=0){$('pr2').innerHTML='<span class="muted">Enter a pace like 5:20.</span>';return}
+ const spm=t/(u==='mi'?MI:u==='km'?1000:400);
+ $('pr2').innerHTML='<table class="rt"><tr><th>Distance</th><th class="n">Time</th></tr>'+DIST.filter(d=>d[1]).map(d=>`<tr><td>${d[0]}</td><td class="n">${fmt(spm*d[1])}</td></tr>`).join('')+'</table>'}
+['pt','pd','pc','pu'].forEach(id=>$(id).addEventListener('input',pace1));['pp','ppu'].forEach(id=>$(id).addEventListener('input',pace2));
+/* race plan: cumulative time at distance d (m) */
+function plan(){const T=parseT($('gt').value),neg=$('gs').value==='neg';$('gxw').style.display=neg?'':'none';
+ if(isNaN(T)||T<=0){$('gr').innerHTML='<span class="muted">Enter a goal time like 16:34.</span>';return}
+ const X=neg?(parseFloat($('gx').value)||0):0,h1=(T+X)/2,h2=(T-X)/2,p1=h1/(K5/2),p2=h2/(K5/2);
+ const at=d=>d<=K5/2?d*p1:h1+(d-K5/2)*p2;
+ const mk=[1,2,3].map(n=>n*MI).concat([K5]),kk=[1,2,3,4,5].map(n=>n*1000);
+ const row=(l,d,prev)=>`<tr><td>${l}</td><td class="n">${fmt(at(d))}</td><td class="n">${fmt(at(d)-at(prev))}</td></tr>`;
+ let h='<div class="big">'+fmt(T)+'</div><div class="u">'+fmt(T/K5*MI)+' / mile average &nbsp;|&nbsp; '+fmt(T/K5*1000)+' / km average'+(neg?' &nbsp;|&nbsp; first half '+fmt(h1)+', second half '+fmt(h2):'')+'</div>';
+ h+='<h4>Mile splits</h4><table class="rt"><tr><th>Mile</th><th class="n">Total</th><th class="n">Split</th></tr>'+mk.map((d,i)=>row(i<3?'Mile '+(i+1):'Finish (3.107 mi)',d,i?mk[i-1]:0)).join('')+'</table>';
+ h+='<h4>Kilometer splits</h4><table class="rt"><tr><th>Km</th><th class="n">Total</th><th class="n">Split</th></tr>'+kk.map((d,i)=>row('Km '+(i+1),d,i?kk[i-1]:0)).join('')+'</table>';
+ $('gr').innerHTML=h}
+['gt','gs','gx'].forEach(id=>$(id).addEventListener('input',plan));
+(function(){let h='<tr><th>Mile</th><th class="n">/km</th><th class="n">200m</th><th class="n">400m</th><th class="n">1600m</th><th class="n">3200m</th></tr>';
+ for(let s=4*60+15;s<=10*60;s+=s<6*60?5:15){const p=s/MI;h+=`<tr><td><b>${fmt(s,0)}</b></td><td class="n">${fmt(p*1000,0)}</td><td class="n">${fmt(p*200)}</td><td class="n">${fmt(p*400)}</td><td class="n">${fmt(p*1600)}</td><td class="n">${fmt(p*3200)}</td></tr>`}
+ $('chart').innerHTML=h})();
+const VS=['calc','pace','plan','table'];
+function route(){const v=VS.includes(location.hash.slice(1))?location.hash.slice(1):'calc';VS.forEach(x=>$('v-'+x).style.display=x===v?'':'none');document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))}
+$('tabs').onclick=e=>{if(e.target.dataset.v)location.hash=e.target.dataset.v};addEventListener('hashchange',route);route();
+window.__t={calc,fmt,parseT};
+</script>
+</body></html>

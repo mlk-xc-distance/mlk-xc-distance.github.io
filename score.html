@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#14225E">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<title>XC Team Score Calculator — MLK Cross Country, Martin Luther King High School</title>
+<meta name="description" content="Cross country team score calculator: enter each runner finish place per team to get team scores, with incomplete teams removed and the sixth runner tiebreaker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+main{padding:22px 0 44px}
+.tabs{display:flex;gap:6px;margin:14px 0;flex-wrap:wrap}
+.tabs button{font:600 14px 'Source Sans 3',sans-serif;border:1px solid var(--line);background:#fff;color:var(--pine);padding:8px 14px;border-radius:20px;cursor:pointer}
+.tabs button.on{background:var(--pine);color:#fff;border-color:var(--pine)}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;margin:0 0 16px;overflow:hidden}
+.card h3{margin:0;padding:12px 16px;background:var(--pine);color:#fff;font-size:20px}
+.card .body{padding:14px 16px}
+.card h4{margin:14px 0 4px;font:600 15px 'Oswald',sans-serif;letter-spacing:.03em;color:var(--clay);text-transform:uppercase}
+table.rt{width:100%;border-collapse:collapse;font-size:15px}
+table.rt td,table.rt th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}
+table.rt th{font-size:12px;color:var(--slate);text-transform:uppercase;letter-spacing:.04em}
+table.rt td.n,table.rt th.n{text-align:right;font-variant-numeric:tabular-nums}
+.muted{color:var(--slate);font-size:14px}
+.inp{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:10px}
+.inp label{font-size:13px;color:var(--slate);display:block;margin-bottom:2px;font-weight:600}
+.inp input,.inp select{font:600 18px 'Source Sans 3',sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--pine);width:150px}
+.big{font:600 34px 'Oswald',sans-serif;color:var(--pine)}
+.res{background:var(--stone);border-radius:8px;padding:12px 14px;margin-top:8px}
+.res .u{font-size:13px;color:var(--slate)}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:420px;margin-top:10px}
+.kp button{font:600 22px 'Source Sans 3',sans-serif;padding:14px 0;border:1px solid var(--line);background:#fff;color:var(--pine);border-radius:8px;cursor:pointer}
+.kp button.op{background:var(--stone)}.kp button.eq{background:var(--clay);color:#fff;border-color:var(--clay)}.kp button.cl{color:#b00020}
+#expr{width:100%;max-width:420px;font:600 26px 'Oswald',sans-serif;padding:10px 12px;border:2px solid var(--clay);border-radius:8px;color:var(--pine)}
+#ans{font:600 38px 'Oswald',sans-serif;color:var(--clay);min-height:48px;margin:8px 0 0}
+#ans small{display:block;font:400 14px 'Source Sans 3',sans-serif;color:var(--slate)}
+.err{color:#b00020}
+.hist div{padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:15px;font-variant-numeric:tabular-nums}.hist b{float:right}
+.tip{font-size:14px;color:var(--slate);margin-top:8px}.tip code{background:var(--stone);padding:1px 5px;border-radius:4px}
+.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.tg a{display:block;background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px 16px;text-decoration:none;color:var(--pine)}
+.tg a:hover{background:#F9FAFF}.tg .t{font:600 19px 'Oswald',sans-serif;margin-bottom:3px}.tg .d{font-size:14px;color:var(--slate)}
+.trow{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}.trow input{font:600 17px 'Source Sans 3',sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:6px;color:var(--pine)}
+.trow .tn{width:150px}.trow .tp{flex:1;min-width:180px}
+.btn{font:600 15px 'Source Sans 3',sans-serif;border:1px solid var(--line);background:#fff;color:var(--pine);padding:8px 14px;border-radius:6px;cursor:pointer}.btn.go{background:var(--clay);color:#fff;border-color:var(--clay)}
+</style>
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to main content</a>
+
+<header class="site">
+  <nav class="nav">
+    <a class="team-name" href="index.html">MLK <span>XC</span> <span class="year">2026</span></a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="navlinks" onclick="const el=document.getElementById('navlinks'); const open=el.classList.toggle('open'); this.setAttribute('aria-expanded', open);">Menu</button>
+    <ul id="navlinks">
+      <li><a href="index.html#next-meet">Next Meet</a></li>
+      <li><a href="index.html#calendar">Calendar</a></li>
+      <li><a href="roster.html">Roster</a></li>
+      <li><a href="https://photos.app.goo.gl/stjjs3EQkY86BbVC6" target="_blank" rel="noopener">Photos</a></li>
+      <li><a href="results.html">Results</a></li>
+      <li><a href="records.html">Records</a></li>
+      <li><a href="tools.html" class="nav-current">Tools</a></li>
+      <li><a href="signup.html">Sign-Ups</a></li>
+      <li><a href="index.html#links">Links</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="main"><div class="wrap">
+<div class="section-head"><div><h2>XC Team Score Calculator</h2><p>Enter each team's finish places and get the team scores.</p></div></div>
+<div class="card"><h3>Teams</h3><div class="body">
+<div id="rows"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px"><button class="btn" id="add">+ Add team</button><button class="btn" id="clr">Clear all</button><button class="btn" id="ex">Load example</button></div>
+<div class="tip">Enter the overall finish place of each runner, separated by commas. A team needs at least five finishers to score. Runners from teams with fewer than five are not counted, and the places behind them move up. Lowest score wins. A tie goes to the team whose sixth runner finishes first.</div>
+</div></div>
+<div class="card" id="outc" style="display:none"><h3>Team scores</h3><div class="body" id="out"></div></div>
+</div></main>
+<footer>
+  <div class="wrap">
+    <div id="dailyQuote" class="quote-line"></div>
+    <div class="footer-bottom">
+      <div>Martin Luther King High School Cross Country · Season 2026</div>
+      <div>Questions? <a href="mailto:mlk.xc.distance@gmail.com">mlk.xc.distance@gmail.com</a></div>
+    </div>
+  </div>
+</footer>
+<script src="quotes.js"></script>
+<script src="xmas-lights.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const EX=[['MLK','2, 5, 11, 21, 29, 33, 40'],['Team B','1, 6, 12, 14, 30, 41'],['Team C','3, 4, 15, 22, 28, 36, 38']];
+function addRow(n='',p=''){const d=document.createElement('div');d.className='trow';d.innerHTML='<input class="tn" placeholder="Team name" value="'+n.replace(/"/g,'&quot;')+'"><input class="tp" placeholder="Places, e.g. 2, 5, 11, 21, 29" inputmode="text" value="'+p+'"><button class="btn" title="Remove">&times;</button>';
+ d.querySelector('button').onclick=()=>{d.remove();go()};d.querySelectorAll('input').forEach(i=>i.addEventListener('input',go));$('rows').appendChild(d)}
+function go(){const teams=[...document.querySelectorAll('#rows .trow')].map((r,i)=>({name:r.querySelector('.tn').value.trim()||'Team '+(i+1),pl:(r.querySelector('.tp').value.match(/\d+/g)||[]).map(Number)})).filter(t=>t.pl.length);
+ const oc=$('outc');if(!teams.length){oc.style.display='none';return}oc.style.display='';
+ const all=[];teams.forEach((t,ti)=>t.pl.forEach(p=>all.push({p,ti})));all.sort((a,b)=>a.p-b.p);
+ const dup=all.some((x,i)=>i&&x.p===all[i-1].p);
+ const ok=teams.map(t=>t.pl.length>=5);const elig=all.filter(x=>ok[x.ti]);
+ const rank=elig.map((x,i)=>({...x,r:i+1}));
+ const res=teams.map((t,ti)=>{if(!ok[ti])return {t,ok:false};const r=rank.filter(x=>x.ti===ti).map(x=>x.r);return {t,ok:true,score:r.slice(0,5).reduce((a,b)=>a+b,0),r:r.slice(0,5),sixth:r[5]??Infinity}});
+ const sc=res.filter(x=>x.ok).sort((a,b)=>a.score-b.score||a.sixth-b.sixth);
+ let h=(dup?'<p class="err" style="color:#b00020;font-weight:600">Two runners share the same place. Check the entries.</p>':'')+'<table class="rt"><tr><th>#</th><th>Team</th><th class="n">Score</th><th>Scoring places</th><th class="n">6th</th></tr>'+
+  sc.map((x,i)=>`<tr><td>${i+1}</td><td><b>${x.t.name}</b></td><td class="n"><b>${x.score}</b></td><td>${x.r.join(' + ')}</td><td class="n">${x.sixth===Infinity?'—':x.sixth}</td></tr>`).join('')+'</table>';
+ const no=res.filter(x=>!x.ok);if(no.length)h+='<p class="muted" style="margin-top:10px">Not enough finishers to score: '+no.map(x=>x.t.name+' ('+x.t.pl.length+')').join(', ')+'.</p>';
+ h+='<p class="muted" style="margin-top:10px">Scoring places are after runners from incomplete teams are removed. The 6th column is the tiebreaker.</p>';$('out').innerHTML=h}
+$('add').onclick=()=>addRow();$('clr').onclick=()=>{$('rows').innerHTML='';addRow();addRow();go()};$('ex').onclick=()=>{$('rows').innerHTML='';EX.forEach(e=>addRow(e[0],e[1]));go()};
+addRow();addRow();addRow();
+window.__go=go;
+</script>
+</body></html>
