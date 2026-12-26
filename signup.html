@@ -10,17 +10,17 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <title>Sign-Ups — MLK Cross Country, Martin Luther King High School</title>
-<meta name="description" content="Volunteer and bring-an-item sign-ups for MLK Cross Country.">
+<meta name="description" content="Volunteer, bring-something and event RSVP sign-ups for MLK Cross Country.">
 <meta property="og:title" content="MLK XC Team Sign-Ups">
-<meta property="og:description" content="Bring a dish or lend a hand. Pick your slot in seconds.">
-<meta property="og:image" content="https://mlk-xc-distance.github.io/share/og-signup.png">
+<meta property="og:description" content="Volunteer, bring something, or RSVP for team events.">
+<meta property="og:image" content="https://mlk-xc-distance.github.io/share/og-signup-v2.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://mlk-xc-distance.github.io/signup.html">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="MLK XC Team Sign-Ups">
-<meta name="twitter:image" content="https://mlk-xc-distance.github.io/share/og-signup.png">
+<meta name="twitter:image" content="https://mlk-xc-distance.github.io/share/og-signup-v2.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -35,6 +35,7 @@
   .banner.show{display:block}
   .card{background:var(--chalk);border:1px solid var(--line);border-radius:14px;padding:18px 18px 8px;margin-bottom:18px}
   .card h2{font-size:24px;line-height:1.15}
+  .card-eyebrow{font-family:'Oswald',sans-serif;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--clay);margin-bottom:2px}
   .meta{color:var(--slate);font-size:15px;margin:4px 0 8px;display:flex;flex-wrap:wrap;gap:4px 16px}
   .meta b{color:var(--pine);font-weight:600}
   .desc{margin:0 0 12px;white-space:pre-line}
@@ -170,8 +171,8 @@
 <main id="main" class="wrap">
   <div class="su-hero">
     <div class="eyebrow">Royals Sign-Ups</div>
-    <h1>Help the team</h1>
-    <p>Pick a slot, add your name, and you're set. You'll get a confirmation email and a reminder before the event.</p>
+    <h1>Sign up &amp; RSVP</h1>
+    <p>Volunteer, bring something, or RSVP for team events. You'll get a confirmation email and a reminder before each one.</p>
   </div>
   <div class="banner" id="banner"></div>
   <div id="mine"></div>
@@ -401,6 +402,7 @@ function render() {
     slots.sort((a, b) => (isFull(a) - isFull(b)) || (a.order - b.order));
     const firstFull = slots.findIndex(isFull);
     return `<section class="card" id="sheet-${esc(sh.id)}">
+      <div class="card-eyebrow">Volunteer or bring something</div>
       <h2>${esc(sh.title)}</h2>
       <div class="meta"><span><b>${esc(fmtDate(sh.date))}</b></span>${sh.location ? `<span>📍 ${esc(sh.location)} <a href="${mapUrl(sh.location)}" target="_blank" rel="noopener" style="color:var(--clay);font-size:14px">Map</a></span>` : ""}</div>
       ${sh.description ? `<p class="desc">${esc(sh.description)}</p>` : ""}
